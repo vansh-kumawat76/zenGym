@@ -11,11 +11,16 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
 
-  const isAuthPage =
-    pathname === "/signup" || pathname === "/login";
+  const isDashboardRoute =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/");
 
-  if (isAuthPage) {
-    return <main className="min-h-screen w-full">{children}</main>;
+  if (!isDashboardRoute) {
+    return (
+      <main className="min-h-screen w-full">
+        {children}
+      </main>
+    );
   }
 
   return (
