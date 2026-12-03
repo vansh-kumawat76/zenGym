@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-
+import {requirePermission} from "@/lib/auth";
 export async function GET(request, context) {
   try {
     await connectDB();
+
+    const access = await requirePermission("users.view");
+    if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+    }
 
     // Get user ID from dynamic route params
     const { id } = await context.params;
@@ -58,7 +68,15 @@ export async function GET(request, context) {
 export async function PUT(request, context) {
   try {
     await connectDB();
-
+      const access = await requirePermission("users.update");
+      if(!access.authorized) {
+        return NextResponse.json({
+          success : false,
+          message : access.message,
+        },
+        {status : access.status}
+      )
+      }
     const { id } = await context.params;
 
     const { name, email, phone, fitnessMetrics } =
@@ -144,7 +162,15 @@ export async function PUT(request, context) {
 export async function DELETE(request, context) {
   try {
     await connectDB();
-
+   const access = await requirePermission("users.delete");
+   if(!access.authorized) {
+    return NextResponse.json({
+      success : false,
+      message : access.message
+    },
+    {status : access.status}
+  )
+   }
     const { id } = await context.params;
 
     const deletedUser = await User.findByIdAndDelete(id);

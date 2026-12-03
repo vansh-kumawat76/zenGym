@@ -8,8 +8,8 @@ export async function POST(request) {
   try {
     await connectDB();
 
-    const { email, password } = await request.json();
-
+    const { email, password , portal} = await request.json();
+      
     if(!email || !password) {
         return NextResponse.json({
             success : false,
@@ -17,6 +17,15 @@ export async function POST(request) {
         },
         {status : 400}
     );
+    }
+
+    if(!["dashboard", "frontend"].includes(portal)) {
+      return NextResponse.json({
+        success : false,
+        message : "Invalid login portal.",
+      },
+      {status : 400}
+    )
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -33,6 +42,18 @@ if (!existUser) {
     { status: 401 }
   );
 }
+
+ const allowedRoles = portal === "dashboard" ? ["admin", "trainer"] : ["member"];
+
+ if(!allowedRoles.includes(existUser.role)) {
+  return NextResponse.json({
+    success : false,
+    message : "You are not allowed to login through this portal.",
+  },
+  {status : 403}
+)
+ }
+
   const isPasswordValid = await bcrypt.compare(
   password,
   existUser.passwordHash

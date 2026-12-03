@@ -2,11 +2,22 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import MembershipPlan from "@/models/MembershipPlan";
-
+import { requirePermission } from "@/lib/auth";
+import { success } from "zod";
 export async function POST(request) {
   try {
     await connectDB();
+   const access = await requirePermission("memberships.create");
 
+if (!access.authorized) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: access.message,
+    },
+    { status: access.status }
+  );
+}
     const { name, durationInDays, price, description, features } =
       await request.json();
 
@@ -62,7 +73,15 @@ export async function POST(request) {
 export async function GET() {
   try {
     await connectDB();
-
+  const access = await requirePermission("memberships.view");
+  if(!access.authorized) {
+    return NextResponse.json({
+      success : false,
+      message : access.message,
+    },
+    {status : access.status}
+  )
+  }
     const membershipPlans = await MembershipPlan.find()
       .sort({ createdAt: -1 });
 

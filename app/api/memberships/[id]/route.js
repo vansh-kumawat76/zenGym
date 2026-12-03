@@ -2,10 +2,22 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import MembershipPlan from "@/models/MembershipPlan";
+import { requirePermission } from "@/lib/auth";
+import { success } from "zod";
 
 export async function GET(request, context) {
   try {
     await connectDB();
+    const access = await requirePermission("memberships.view");
+
+    if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+    }
 
     const { id } = await context.params;
 
@@ -56,6 +68,16 @@ export async function GET(request, context) {
 export async function PUT(request, context) {
   try {
     await connectDB();
+   const access = await requirePermission("memberships.update");
+
+   if(!access.authorized) {
+    return NextResponse.json({
+      success : false,
+      message : access.message,
+    },
+    {status : access.status}
+  );
+   }
 
     const { id } = await context.params;
 
@@ -143,6 +165,16 @@ export async function PUT(request, context) {
 export async function DELETE(request, context) {
   try {
     await connectDB();
+    const access = await requirePermission("memberships.delete");
+
+    if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+    }
 
     const { id } = await context.params;
 

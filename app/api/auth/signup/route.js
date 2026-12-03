@@ -2,20 +2,28 @@ import User from "@/models/User";
 import connectDB from "@/lib/db";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import signupSchema from "@/lib/validations/signupSchema";
 export async function POST(request) {
     try {
   await connectDB();
-  const { name, email, phone, password } = await request.json();
+  const body = await request.json();
 
-  if(!name || !email || !phone || !password) {
-    return NextResponse.json({
-        success : false,
-        message : "Please provide all required fileds.",
+const validation = signupSchema.safeParse(body);
+
+if (!validation.success) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Please check your signup details.",
+      errors: validation.error.flatten().fieldErrors,
     },
-    {status : 400},
-)
-  }
- const normalizedEmail = email.trim().toLowerCase();
+    { status: 400 }
+  );
+}
+
+const { name, email, phone, password } = validation.data;
+  
+ const normalizedEmail = email;
   const existUser = await User.findOne({ email : normalizedEmail });
 
   if (existUser) {
@@ -32,7 +40,7 @@ export async function POST(request) {
 
   const createUser = await User.create({
     name,
-    email,
+    email : normalizedEmail,
     phone,
     passwordHash: hashPassword,
     role: "member",
@@ -49,7 +57,14 @@ export async function POST(request) {
 }
 catch(error) {
     console.error("Signup error:", error);
-
+if(error.code === 11000) {
+  return NextResponse.json({
+    success : false,
+    message : "An account with this email already exists.",
+  },
+  {status : 409}
+)
+}
     return NextResponse.json({
         success :false,
         message : "An unexpected errror occurred. Please try agian later.", 

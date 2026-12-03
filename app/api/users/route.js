@@ -2,11 +2,21 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
+import { requirePermission } from "@/lib/auth";
+import { success } from "zod";
+import { fa } from "zod/locales";
 
 export async function POST(request) {
   try {
     await connectDB();
-
+    if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+    }
     const { name, email, phone, password, fitnessMetrics } =
       await request.json();
 
@@ -90,7 +100,15 @@ export async function POST(request) {
 export async function GET() {
   try {
     await connectDB();
-
+   const access = await requirePermission("users.view");
+   if(!access.authorized) {
+    return NextResponse.json({
+      success :false,
+      message : access.message,
+    },
+    {status : access.status}
+  )
+   }
     const users = await User.find()
       .select("-passwordHash")
       .sort({ createdAt: -1 });

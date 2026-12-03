@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import User from "@/models/User";
 import mongoose from "mongoose";
 import MembershipPlan from "@/models/MembershipPlan";
+import { requirePermission } from "@/lib/auth";
+import { success } from "zod";
 function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
@@ -12,6 +14,17 @@ function isValidId(id) {
 export async function GET(request, context) {
   try {
     await connectDB();
+   
+    const access = await requirePermission("members.view");
+
+    if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+    }
 
     const { id } = await context.params;
 
@@ -75,6 +88,16 @@ export async function GET(request, context) {
 export async function PUT(request, context) {
   try {
     await connectDB();
+     const access = await requirePermission("members.update");
+
+     if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+     }
 
     const { id } = await context.params;
     if (!isValidId(id)) {
@@ -173,6 +196,18 @@ export async function PUT(request, context) {
 export async function DELETE(request, context) {
   try {
     await connectDB();
+
+    const access = await requirePermission("members.delete");
+
+if (!access.authorized) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: access.message,
+    },
+    { status: access.status }
+  );
+}
 
     const { id } = await context.params;
         if (!isValidId(id)) {

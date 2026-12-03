@@ -3,12 +3,23 @@ import Member from "@/models/Member";
 import User from "@/models/User";
 import MembershipPlan from "@/models/MembershipPlan";
 import { NextResponse } from "next/server";
-
+import {requirePermission} from "@/lib/auth";
 
 export async function POST(request) {
   try {
-    await connectDB();
-
+ await connectDB();
+    const access = await requirePermission("members.create");
+    if(!access.authorized) {
+      return NextResponse.json(
+        {
+          success : false,
+          message : access.message,
+        },
+        {status : access.status}
+      )
+    }
+   
+     
     // Get member details from request body
     const {
       userId,
@@ -144,6 +155,16 @@ export async function POST(request) {
 export async function GET() {
   try {
     await connectDB();
+
+    const access = await requirePermission("members.view");
+    if(!access.authorized) {
+      return NextResponse.json({
+        success : false,
+        message : access.message,
+      },
+      {status : access.status}
+    )
+    }
 
     const members = await Member.find()
       .populate("userId", "name email phone")

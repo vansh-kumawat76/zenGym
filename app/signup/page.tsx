@@ -426,9 +426,7 @@ export default function SignupPage() {
 
   const onSubmit = async (data: SignupFormData) => {
     try {
-      const { confirmPassword, ...signupData } = data;
-
-      const response = await api.post("/api/auth/signup", signupData);
+      const response = await api.post("/api/auth/signup", data);
 
       toast.success(response.data.message || "Account created successfully!");
 

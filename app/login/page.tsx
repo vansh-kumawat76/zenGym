@@ -27,7 +27,10 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const response = await api.post("/api/auth/login", data);
+      const response = await api.post("/api/auth/login", {
+  ...data,
+  portal: "frontend",
+});
 
       toast.success(response.data.message || "Login successful!");
 

@@ -7,6 +7,7 @@ import {
   Dumbbell,
   CreditCard,
   Settings,
+  UserCheck,
 } from "lucide-react";
 
 import Link from "next/link";
@@ -87,6 +88,20 @@ export default function Sidebar() {
           Memberships
         </Link>
 
+          {/* Roles & Permissions */}
+        <Link
+          href="/dashboard/roles"
+          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
+            pathname.startsWith("/dashboard/roles")
+              ? "bg-emerald-900 text-white"
+              : "hover:bg-slate-800 text-slate-300"
+          }`}
+        >
+          <UserCheck size={20} />
+          Roles & Permissions
+        </Link>
+
+
         {/* Settings */}
         <Link
           href="/dashboard/settings"
@@ -99,6 +114,8 @@ export default function Sidebar() {
           <Settings size={20} />
           Settings
         </Link>
+
+        
       </nav>
     </aside>
   );
