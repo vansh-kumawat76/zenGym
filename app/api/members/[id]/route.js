@@ -6,7 +6,7 @@ import User from "@/models/User";
 import mongoose from "mongoose";
 import MembershipPlan from "@/models/MembershipPlan";
 import { requirePermission } from "@/lib/auth";
-import { success } from "zod";
+
 function isValidId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
@@ -14,7 +14,7 @@ function isValidId(id) {
 export async function GET(request, context) {
   try {
     await connectDB();
-   
+
     const access = await requirePermission("members.view");
 
     if(!access.authorized) {

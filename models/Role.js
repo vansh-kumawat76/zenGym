@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-
+import Permission from "@/models/Permission";
 const roleSchema = new Schema ({
     name : {
         type : String,
