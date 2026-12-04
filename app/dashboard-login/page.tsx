@@ -208,6 +208,7 @@ export default function DashboardLoginPage() {
                     aria-invalid={!!errors.password}
                     className={`${inputClass(!!errors.password)} !pr-12`}
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
@@ -222,6 +223,15 @@ export default function DashboardLoginPage() {
                     {errors.password.message}
                   </motion.p>
                 )}
+              </motion.div>
+
+                               <motion.div variants={item} className="flex justify-end">
+                <a
+                  href="/forgot-password"
+                  className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
+                >
+                  Forgot Password?
+                </a>
               </motion.div>
 
               <motion.div variants={item}>

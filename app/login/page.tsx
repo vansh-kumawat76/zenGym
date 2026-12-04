@@ -110,6 +110,14 @@ export default function LoginPage() {
               </p>
             )}
           </div>
+          <div className="flex justify-end">
+  <a
+    href="/forgot-password"
+    className="text-sm font-medium text-emerald-400 hover:text-emerald-300 transition"
+  >
+    Forgot Password?
+  </a>
+</div>
         </div>
 
         {/* Login Button */}
