@@ -1,6 +1,6 @@
 
 import { NextResponse } from "next/server";
-import connectDB from "@/config/db";
+import connectDB from "@/lib/db";
 import Trainer from "@/models/Trainer";
 import mongoose from "mongoose";
 import { requirePermission } from "@/lib/auth";

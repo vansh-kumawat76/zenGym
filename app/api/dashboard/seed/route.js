@@ -4,17 +4,16 @@ import { requirePermission } from "@/lib/auth";
 import { seedPermissions } from "@/lib/seed/permissions";
 import { seedRoles } from "@/lib/seed/roles";
 import connectDB from "@/lib/db";
+
 export async function POST() {
   try {
     await connectDB();
+
     const access = await requirePermission("roles.update");
 
     if (!access.authorized) {
       return NextResponse.json(
-        {
-          success: false,
-          message: access.message,
-        },
+        { success: false, message: access.message },
         { status: access.status }
       );
     }
