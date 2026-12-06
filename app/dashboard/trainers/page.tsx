@@ -10,11 +10,15 @@ import {
   Trash2,
   Loader2,
   Users,
+  Eye
 } from "lucide-react";
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
 import AddTrainerModal from "./AddTrainerModal";
 import EditTrainerModal from "./EditTrainerModal";
+import DeleteConfirmation from "@/components/common/DeleteConfirmation";
+import ViewModal from "@/components/common/ViewModal";
+import ActionButtons from "@/components/common/ActionButtons";
 interface Trainer {
   _id: string;
   name: string;
@@ -33,6 +37,9 @@ export default function TrainersPage() {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedTrainer, setSelectedTrainer] = useState<Trainer | null>(null);
+  const [trainerToDelete, setTrainerToDelete] = useState<Trainer | null>(null);
+const [deleting, setDeleting] = useState(false);
+const [viewingTrainer, setViewingTrainer] = useState<Trainer | null>(null);
   const fetchTrainers = async () => {
     try {
       setLoading(true);
@@ -48,18 +55,19 @@ export default function TrainersPage() {
     }
   };
 
-  const handleDeleteTrainer = async (id: string) => {
-  const confirmed = window.confirm(
-    "Are you sure you want to delete this trainer?"
-  );
-
-  if (!confirmed) return;
+const handleDeleteTrainer = async () => {
+  if (!trainerToDelete) return;
 
   try {
-    const response = await api.delete(`/api/trainers/${id}`);
+    setDeleting(true);
+
+    const response = await api.delete(
+      `/api/trainers/${trainerToDelete._id}`
+    );
 
     if (response.data.success) {
       toast.success("Trainer deleted successfully.");
+      setTrainerToDelete(null);
       fetchTrainers();
     } else {
       toast.error(response.data.message || "Unable to delete trainer.");
@@ -67,6 +75,8 @@ export default function TrainersPage() {
   } catch (error) {
     console.error("Delete trainer error:", error);
     toast.error("Unable to delete trainer.");
+  } finally {
+    setDeleting(false);
   }
 };
 
@@ -197,25 +207,11 @@ export default function TrainersPage() {
                     </td>
 
                     <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <button
-  type="button"
-  title="Edit trainer"
-  onClick={() => setSelectedTrainer(trainer)}
-  className="text-blue-400 hover:text-blue-300"
->
-  <Pencil size={18} />
-</button>
-
-                        <button
-  type="button"
-  title="Delete trainer"
-  onClick={() => handleDeleteTrainer(trainer._id)}
-  className="text-red-400 hover:text-red-300"
->
-  <Trash2 size={18} />
-</button>
-                      </div>
+ <ActionButtons
+  onView={() => setViewingTrainer(trainer)}
+  onEdit={() => setSelectedTrainer(trainer)}
+  onDelete={() => setTrainerToDelete(trainer)}
+/>
                     </td>
                   </tr>
                 ))}
@@ -238,6 +234,36 @@ export default function TrainersPage() {
     onSuccess={fetchTrainers}
   />
 )}
+
+<ViewModal
+  isOpen={!!viewingTrainer}
+  title="Trainer Details"
+  onClose={() => setViewingTrainer(null)}
+  data={
+    viewingTrainer
+      ? [
+          { label: "Name", value: viewingTrainer.name },
+          { label: "Email", value: viewingTrainer.email },
+          { label: "Phone", value: viewingTrainer.phone },
+          { label: "Specialization", value: viewingTrainer.specialization },
+          { label: "Experience", value: `${viewingTrainer.experience} years` },
+          { label: "Salary", value: `₹${viewingTrainer.salary}` },
+          { label: "Availability", value: viewingTrainer.availability },
+          { label: "Status", value: viewingTrainer.status },
+        ]
+      : []
+  }
+/>
+
+<DeleteConfirmation
+  isOpen={!!trainerToDelete}
+  title="Delete Trainer"
+  message="Are you sure you want to delete this trainer? This action cannot be undone."
+  itemName={trainerToDelete?.name}
+  loading={deleting}
+  onConfirm={handleDeleteTrainer}
+  onClose={() => setTrainerToDelete(null)}
+/>
     </div>
   );
 }

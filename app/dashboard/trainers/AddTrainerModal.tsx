@@ -53,7 +53,7 @@ export default function AddTrainerModal({
         salary: Number(formData.salary),
       };
 
-      const response = await api.post("/trainers", payload);
+      const response = await api.post("/api/trainers", payload);
 
       if (response.data.success) {
         onSuccess();
