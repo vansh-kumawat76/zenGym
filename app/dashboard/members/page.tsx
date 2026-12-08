@@ -13,29 +13,45 @@ import Loading from "@/components/common/Loading";
 import ErrorMessage from "@/components/common/ErrorMessage";
 import AddMemberModal from "./AddMemberModal";
 import { isAxiosError } from "axios";
+import ActionButtons from "@/components/common/ActionButtons";
+import ViewModal from "@/components/common/ViewModal";
+import DeleteConfirmation from "@/components/common/DeleteConfirmation";
 type Member = {
   _id: string;
   userId: {
+    _id?: string;
     name: string;
     email: string;
     phone: string;
   } | null;
   membershipPlanId: {
+    _id?: string;
     name: string;
     durationInDays: number;
     price: number;
   } | null;
+  dateOfBirth: string;
+  gender: string;
+  address: string;
+  emergencyContact: {
+    name: string;
+    phone: string;
+    relationship: string;
+  };
   membershipStartDate: string;
   membershipEndDate: string;
   membershipStatus: string;
 };
-
 export default function MembersPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [viewingMember, setViewingMember] = useState<Member | null >(null);
+  const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   // Fetch Members
   const fetchMembers = useCallback(async () => {
     try {
@@ -66,6 +82,30 @@ export default function MembersPage() {
       setLoading(false);
     }
   }, []);
+
+  const handleDeleteMember = async () => {
+  if (!memberToDelete) return;
+
+  try {
+    setDeleteLoading(true);
+
+    await api.delete(`/api/members/${memberToDelete._id}`);
+
+    setMemberToDelete(null);
+    await fetchMembers();
+  } catch (error) {
+    if (isAxiosError(error)) {
+      setError(
+        error.response?.data?.message ||
+        "We couldn't delete this member. Please try again."
+      );
+    } else {
+      setError("Something went wrong while deleting the member.");
+    }
+  } finally {
+    setDeleteLoading(false);
+  }
+};
 
   // Fetch Members When Page Loads
   useEffect(() => {
@@ -111,7 +151,10 @@ export default function MembersPage() {
         </div>
 
         <button
-  onClick={() => setShowAddModal(true)}
+onClick={() => {
+  setSelectedMember(null);
+  setShowAddModal(true);
+}}
   className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 px-4 py-3 rounded-lg font-medium transition-colors"
 >
   <UserPlus size={20} />
@@ -191,6 +234,7 @@ export default function MembersPage() {
                   <th className="py-4 px-3">Start Date</th>
                   <th className="py-4 px-3">End Date</th>
                   <th className="py-4 px-3">Status</th>
+                  <th className="py-4 px-3 text-right">Actions</th>
                 </tr>
               </thead>
 
@@ -247,6 +291,15 @@ export default function MembersPage() {
                         {member.membershipStatus}
                       </span>
                     </td>
+                    <td className="py-4 px-3">
+  <div className="flex justify-end">
+    <ActionButtons
+  onView={() => setViewingMember(member)}
+  onEdit={() => setSelectedMember(member)}
+  onDelete={() => setMemberToDelete(member)}
+/>
+  </div>
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -257,10 +310,70 @@ export default function MembersPage() {
         
       </div>
       {/* Add Member Modal */}
-{showAddModal && (
+{(showAddModal || selectedMember) && (
   <AddMemberModal
-    onClose={() => setShowAddModal(false)}
+    member={selectedMember}
+    onClose={() => {
+      setShowAddModal(false);
+      setSelectedMember(null);
+    }}
     onSuccess={fetchMembers}
+  />
+)}
+
+{viewingMember && (
+  <ViewModal
+    isOpen={!!viewingMember}
+    title="Member Details"
+    onClose={() => setViewingMember(null)}
+    data={[
+      {
+        label: "Name",
+        value: viewingMember.userId?.name || "N/A",
+      },
+      {
+        label: "Email",
+        value: viewingMember.userId?.email || "N/A",
+      },
+      {
+        label: "Phone",
+        value: viewingMember.userId?.phone || "N/A",
+      },
+      {
+        label: "Membership Plan",
+        value: viewingMember.membershipPlanId?.name || "N/A",
+      },
+      {
+        label: "Plan Price",
+        value: viewingMember.membershipPlanId
+          ? `₹${viewingMember.membershipPlanId.price}`
+          : "N/A",
+      },
+      {
+        label: "Start Date",
+        value: formatDate(viewingMember.membershipStartDate),
+      },
+      {
+        label: "End Date",
+        value: formatDate(viewingMember.membershipEndDate),
+      },
+      {
+        label: "Status",
+        value: viewingMember.membershipStatus,
+      },
+    ]}
+  />
+)}
+
+{memberToDelete && (
+  <DeleteConfirmation
+    isOpen={!!memberToDelete}
+    title="Delete Member"
+    message="Are you sure you want to delete this member? This action cannot be undone."
+    itemName={memberToDelete.userId?.name || "Unknown Member"}
+    loading={deleteLoading}
+    onConfirm={handleDeleteMember}
+    onClose={() => setMemberToDelete(null)}
   />
 )}
     </div>

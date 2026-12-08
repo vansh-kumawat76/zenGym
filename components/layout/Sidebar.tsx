@@ -1,122 +1,178 @@
-
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import {
   LayoutDashboard,
   Users,
+  UserCog,
   Dumbbell,
   CreditCard,
   Settings,
   UserCheck,
+  CalendarCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+// Naya menu item add karna ho to bas yaha ek line add karo
+const menu = [
+  {
+    title: "Overview",
+    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    title: "People",
+    items: [
+      { label: "Members", href: "/dashboard/members", icon: Users },
+      { label: "Users", href: "/dashboard/users", icon: UserCog },
+      { label: "Trainers", href: "/dashboard/trainers", icon: Dumbbell },
+    ],
+  },
+  {
+    title: "Operations",
+    items: [
+      { label: "Memberships", href: "/dashboard/memberships", icon: CreditCard },
+      { label: "Attendance", href: "/dashboard/attendance", icon: CalendarCheck },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      { label: "Roles & Permissions", href: "/dashboard/roles", icon: UserCheck },
+      { label: "Settings", href: "/dashboard/settings", icon: Settings },
+    ],
+  },
+];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Dashboard ke liye exact match, baaki ke liye sub-pages bhi active
+  const isActive = (href: string) =>
+    href === "/dashboard"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <aside className="w-64 min-h-screen bg-slate-900 text-white p-5">
-      <h1 className="text-2xl font-bold text-emerald-400 mb-10">
-        ZenGym
-      </h1>
+    <motion.aside
+      initial={false}
+      animate={{ width: collapsed ? 88 : 272 }}
+      transition={{ type: "spring", stiffness: 260, damping: 30 }}
+      className="sticky top-0 h-screen shrink-0 p-3"
+    >
+      <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950 text-white shadow-2xl">
+        {/* Background glow */}
+        <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -right-16 h-48 w-48 rounded-full bg-lime-400/10 blur-3xl" />
 
-      <nav className="space-y-3">
-        {/* Dashboard */}
-        <Link
-          href="/dashboard"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname === "/dashboard"
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
+        {/* Logo */}
+        <div
+          className={`relative flex items-center gap-3 px-4 py-5 ${
+            collapsed ? "justify-center" : ""
           }`}
         >
-          <LayoutDashboard size={20} />
-          Dashboard
-        </Link>
+          <motion.div
+            whileHover={{ rotate: -20, scale: 1.1 }}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-950 to-lime-300 text-slate-950 shadow-lg shadow-emerald-500/30"
+          >
+            <Dumbbell size={22} strokeWidth={2.5} />
+          </motion.div>
 
-        {/* Members */}
-        <Link
-          href="/dashboard/members"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname.startsWith("/dashboard/members")
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
-          }`}
+          {!collapsed && (
+            <div className="whitespace-nowrap">
+              <h1 className="text-xl font-black tracking-tight">
+                Zen<span className="text-emerald-400">Gym</span>
+              </h1>
+              <p className="text-[10px] uppercase tracking-[0.25em] text-slate-500">
+                Train · Track · Grow
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Menu */}
+        <nav className="relative flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 pb-3 [scrollbar-width:none]">
+          {menu.map((group) => (
+            <div key={group.title}>
+              {collapsed ? (
+                <div className="mx-auto mb-2 h-px w-6 bg-white/10" />
+              ) : (
+                <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  {group.title}
+                </p>
+              )}
+
+              <ul className="space-y-1">
+                {group.items.map(({ label, href, icon: Icon }) => {
+                  const active = isActive(href);
+
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        title={collapsed ? label : undefined}
+                        aria-label={label}
+                        aria-current={active ? "page" : undefined}
+                        className={`group relative flex items-center gap-3 rounded-2xl p-2 text-sm font-medium transition-colors ${
+                          collapsed ? "justify-center" : ""
+                        } ${active ? "text-white" : "text-slate-400 hover:text-white"}`}
+                      >
+                        {/* Sliding highlight */}
+                        {active && (
+                          <motion.span
+                            layoutId="active-pill"
+                            transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                            className="absolute inset-0 rounded-2xl border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-transparent"
+                          />
+                        )}
+
+                        <span
+                          className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-all duration-300 ${
+                            active
+                              ? "bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/40"
+                              : "bg-white/5 group-hover:-rotate-12 group-hover:bg-white/10"
+                          }`}
+                        >
+                          <Icon size={18} />
+                        </span>
+
+                        {!collapsed && (
+                          <span className="relative whitespace-nowrap transition-transform group-hover:translate-x-1">
+                            {label}
+                          </span>
+                        )}
+
+                        {/* Weight plate marker */}
+                        {active && !collapsed && (
+                          <span className="relative ml-auto mr-1 flex items-center gap-0.5">
+                            <span className="h-2 w-1 rounded-full bg-emerald-400/60" />
+                            <span className="h-4 w-1 rounded-full bg-emerald-400" />
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Collapse button */}
+        <button
+          type="button"
+          onClick={() => setCollapsed((value) => !value)}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="relative m-3 flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 py-3 text-sm text-slate-400 transition-colors hover:bg-emerald-400 hover:text-slate-950"
         >
-          <Users size={20} />
-          Members
-        </Link>
-
-        {/* Users */}
-        <Link
-          href="/dashboard/users"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname.startsWith("/dashboard/users")
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
-          }`}
-        >
-          <Users size={20} />
-          Users
-        </Link>
-
-        {/* Trainers */}
-        <Link
-          href="/dashboard/trainers"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname.startsWith("/dashboard/trainers")
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
-          }`}
-        >
-          <Dumbbell size={20} />
-          Trainers
-        </Link>
-
-        {/* Memberships */}
-        <Link
-          href="/dashboard/memberships"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname.startsWith("/dashboard/memberships")
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
-          }`}
-        >
-          <CreditCard size={20} />
-          Memberships
-        </Link>
-
-          {/* Roles & Permissions */}
-        <Link
-          href="/dashboard/roles"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname.startsWith("/dashboard/roles")
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
-          }`}
-        >
-          <UserCheck size={20} />
-          Roles & Permissions
-        </Link>
-
-
-        {/* Settings */}
-        <Link
-          href="/dashboard/settings"
-          className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-            pathname.startsWith("/dashboard/settings")
-              ? "bg-emerald-900 text-white"
-              : "hover:bg-slate-800 text-slate-300"
-          }`}
-        >
-          <Settings size={20} />
-          Settings
-        </Link>
-
-        
-      </nav>
-    </aside>
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          {!collapsed && <span className="whitespace-nowrap">Collapse</span>}
+        </button>
+      </div>
+    </motion.aside>
   );
 }

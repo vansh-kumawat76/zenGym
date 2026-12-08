@@ -199,7 +199,7 @@ export default function GymSections({ onJoin }: { onJoin: () => void }) {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
           <span className="font-black text-white">ZEN<span className="text-[var(--accent)]">GYM</span></span>
           <span>Udaipur, Rajasthan · Open 24/7</span>
-          <span>© {new Date().getFullYear()} ZenGym</span>
+          <span>© 2026 ZenGym. All rights reserved.</span>
         </div>
       </footer>
     </div>

@@ -2,6 +2,7 @@ import connectDB from "@/lib/db";
 import Role from "@/models/Role";
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth";
+import { unstable_rethrow } from "next/navigation";
 export async function GET() {
   try {
     await connectDB();
@@ -30,6 +31,7 @@ if (!auth.authorized) {
     );
 
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Get roles error:", error);
 
     return NextResponse.json(

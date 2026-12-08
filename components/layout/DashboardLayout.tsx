@@ -24,10 +24,14 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-950">
-      <Sidebar />
+    <div className="flex h-screen overflow-hidden bg-slate-950">
+      {/* Sidebar */}
+      <aside className="h-screen shrink-0 overflow-y-auto">
+        <Sidebar />
+      </aside>
 
-      <main className="flex-1 min-w-0">
+      {/* Dashboard Content */}
+      <main className="h-screen min-w-0 flex-1 overflow-y-auto">
         {children}
       </main>
     </div>

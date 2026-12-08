@@ -483,7 +483,7 @@ export default function Home() {
           </p>
 
           <p className="text-sm text-zinc-500">
-            © {new Date().getFullYear()} ZenGym. All rights reserved.
+            © 2026 ZenGym. All rights reserved.
           </p>
 
         </div>

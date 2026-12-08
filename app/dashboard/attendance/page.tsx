@@ -1,0 +1,623 @@
+
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import {
+  CalendarCheck,
+  Search,
+  RefreshCw,
+  Clock,
+  Users,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Plus,
+} from "lucide-react";
+import api from "@/lib/axios";
+import Loading from "@/components/common/Loading";
+import ErrorMessage from "@/components/common/ErrorMessage";
+import AddEditModal from "@/components/common/AddEditModal";
+import ViewModal from "@/components/common/ViewModal";
+import DeleteConfirmation from "@/components/common/DeleteConfirmation";
+import ActionButtons from "@/components/common/ActionButtons";
+import { toast } from "react-toastify";
+import AddAttendanceModal from "./AddAttendanceModal";
+
+type Attendance = {
+  _id: string;
+  memberId: {
+    _id: string;
+    userId: {
+      name: string;
+      email: string;
+      phone: string;
+    } | null;
+  } | null;
+  date: string;
+  checkIn?: string;
+  checkOut?: string;
+  status: "present" | "absent" | "late";
+};
+
+export default function AttendancePage() {
+  const [attendance, setAttendance] = useState<Attendance[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterDate, setFilterDate] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedAttendance, setSelectedAttendance] =
+    useState<Attendance | null>(null);
+
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const [editForm, setEditForm] = useState({
+    checkIn: "",
+    checkOut: "",
+    status: "present",
+  });
+
+  const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchAttendance = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get("/api/attendance");
+      setAttendance(response.data.data || []);
+    } catch {
+      setError("Unable to fetch attendance records.");
+      toast.error("Unable to fetch attendance records.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAttendance();
+  }, []);
+
+  const filteredAttendance = attendance.filter((item) => {
+    const name = item.memberId?.userId?.name || "";
+    const email = item.memberId?.userId?.email || "";
+
+    const matchesSearch =
+      name.toLowerCase().includes(search.toLowerCase()) ||
+      email.toLowerCase().includes(search.toLowerCase());
+
+    const matchesDate = filterDate
+      ? new Date(item.date).toLocaleDateString("en-CA") === filterDate
+      : true;
+
+    const matchesStatus =
+      filterStatus === "all" || item.status === filterStatus;
+
+    return matchesSearch && matchesDate && matchesStatus;
+  });
+
+  const presentCount = attendance.filter(
+    (item) => item.status === "present"
+  ).length;
+
+  const absentCount = attendance.filter(
+    (item) => item.status === "absent"
+  ).length;
+
+  const lateCount = attendance.filter(
+    (item) => item.status === "late"
+  ).length;
+
+  const formatTime = (value?: string) => {
+    if (!value) return "—";
+
+    return new Date(value).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const formatDate = (value: string) => {
+    return new Date(value).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const getInputTime = (value?: string) => {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "";
+
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+
+    return `${hours}:${minutes}`;
+  };
+
+  const statusStyle = (status: string) => {
+    switch (status) {
+      case "present":
+        return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      case "absent":
+        return "bg-red-500/10 text-red-400 border-red-500/20";
+      case "late":
+        return "bg-amber-500/10 text-amber-400 border-amber-500/20";
+      default:
+        return "bg-gray-500/10 text-gray-400 border-gray-500/20";
+    }
+  };
+
+  // View Attendance
+  const handleView = (item: Attendance) => {
+    setSelectedAttendance(item);
+    setShowViewModal(true);
+  };
+
+  // Open Edit Modal
+  const handleEdit = (item: Attendance) => {
+    setSelectedAttendance(item);
+
+    setEditForm({
+      checkIn: getInputTime(item.checkIn),
+      checkOut: getInputTime(item.checkOut),
+      status: item.status,
+    });
+
+    setShowEditModal(true);
+  };
+
+  // Update Attendance
+  const handleUpdate = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!selectedAttendance) return;
+
+    try {
+      setSubmitting(true);
+
+      const attendanceDate = new Date(selectedAttendance.date);
+      const dateString = [
+        attendanceDate.getFullYear(),
+        String(attendanceDate.getMonth() + 1).padStart(2, "0"),
+        String(attendanceDate.getDate()).padStart(2, "0"),
+      ].join("-");
+
+      const checkIn = editForm.checkIn
+        ? new Date(`${dateString}T${editForm.checkIn}:00`).toISOString()
+        : null;
+
+      const checkOut = editForm.checkOut
+        ? new Date(`${dateString}T${editForm.checkOut}:00`).toISOString()
+        : null;
+
+      await api.put(`/attendance/${selectedAttendance._id}`, {
+        checkIn,
+        checkOut,
+        status: editForm.status,
+      });
+
+      toast.success("Attendance updated successfully.");
+
+      setShowEditModal(false);
+      setSelectedAttendance(null);
+
+      await fetchAttendance();
+    } catch {
+      toast.error("Unable to update attendance.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Open Delete Modal
+  const handleDelete = (item: Attendance) => {
+    setSelectedAttendance(item);
+    setShowDeleteModal(true);
+  };
+
+  // Delete Attendance
+  const confirmDelete = async () => {
+    if (!selectedAttendance) return;
+
+    try {
+      setDeleting(true);
+
+      await api.delete(`/attendance/${selectedAttendance._id}`);
+
+      toast.success("Attendance deleted successfully.");
+
+      setShowDeleteModal(false);
+      setSelectedAttendance(null);
+
+      await fetchAttendance();
+    } catch {
+      toast.error("Unable to delete attendance.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (loading) return <Loading />;
+
+  if (error) {
+    return <ErrorMessage message={error} />;
+  }
+
+  return (
+    <div className="space-y-7 p-4 text-white md:p-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
+            <CalendarCheck size={25} />
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-bold">
+              Attendance Management
+            </h1>
+            <p className="mt-1 text-sm text-gray-400">
+              Manage and monitor member attendance.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white transition hover:bg-emerald-600"
+          >
+            <Plus size={18} />
+            Add Attendance
+          </button>
+
+          <button
+            onClick={fetchAttendance}
+            className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#151f30] px-4 py-3 text-sm font-medium transition hover:bg-[#1d2a3e]"
+          >
+            <RefreshCw size={16} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-400">Total Records</p>
+            <Users className="text-blue-400" size={22} />
+          </div>
+          <h2 className="mt-4 text-3xl font-bold">
+            {attendance.length}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-400">Present</p>
+            <CheckCircle className="text-emerald-400" size={22} />
+          </div>
+          <h2 className="mt-4 text-3xl font-bold text-emerald-400">
+            {presentCount}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-400">Absent</p>
+            <XCircle className="text-red-400" size={22} />
+          </div>
+          <h2 className="mt-4 text-3xl font-bold text-red-400">
+            {absentCount}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-400">Late</p>
+            <AlertCircle className="text-amber-400" size={22} />
+          </div>
+          <h2 className="mt-4 text-3xl font-bold text-amber-400">
+            {lateCount}
+          </h2>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="relative">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
+            />
+            <input
+              type="text"
+              placeholder="Search member name or email..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#0b1422] py-3 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500"
+            />
+          </div>
+
+          <input
+            type="date"
+            value={filterDate}
+            onChange={(e) => setFilterDate(e.target.value)}
+            className="rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-gray-300 outline-none focus:border-emerald-500"
+          />
+
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-gray-300 outline-none focus:border-emerald-500"
+          >
+            <option value="all">All Status</option>
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+            <option value="late">Late</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Attendance Table */}
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111b2b]">
+        <div className="flex items-center justify-between border-b border-white/10 p-5">
+          <div>
+            <h2 className="font-semibold">Attendance Records</h2>
+            <p className="mt-1 text-xs text-gray-400">
+              {filteredAttendance.length} records found
+            </p>
+          </div>
+          <Clock size={20} className="text-emerald-400" />
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1000px] text-left text-sm">
+            <thead className="bg-[#0b1422] text-gray-400">
+              <tr>
+                <th className="px-5 py-4 font-medium">Member</th>
+                <th className="px-5 py-4 font-medium">Date</th>
+                <th className="px-5 py-4 font-medium">Check In</th>
+                <th className="px-5 py-4 font-medium">Check Out</th>
+                <th className="px-5 py-4 font-medium">Status</th>
+                <th className="px-5 py-4 font-medium">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-white/5">
+              {filteredAttendance.length > 0 ? (
+                filteredAttendance.map((item) => (
+                  <tr
+                    key={item._id}
+                    className="transition hover:bg-white/[0.02]"
+                  >
+                    <td className="px-5 py-4">
+                      <p className="font-medium">
+                        {item.memberId?.userId?.name || "Unknown Member"}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {item.memberId?.userId?.email || "—"}
+                      </p>
+                    </td>
+
+                    <td className="px-5 py-4 text-gray-300">
+                      {formatDate(item.date)}
+                    </td>
+
+                    <td className="px-5 py-4 text-gray-300">
+                      {formatTime(item.checkIn)}
+                    </td>
+
+                    <td className="px-5 py-4 text-gray-300">
+                      {formatTime(item.checkOut)}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`rounded-full border px-3 py-1 text-xs font-medium capitalize ${statusStyle(item.status)}`}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <ActionButtons
+                        onView={() => handleView(item)}
+                        onEdit={() => handleEdit(item)}
+                        onDelete={() => handleDelete(item)}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="px-5 py-12 text-center">
+                    <CalendarCheck
+                      size={35}
+                      className="mx-auto mb-3 text-gray-600"
+                    />
+                    <p className="font-medium text-gray-300">
+                      No attendance records found
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Try changing your search or filters.
+                    </p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add Attendance */}
+      {showAddModal && (
+        <AddAttendanceModal
+          onClose={() => setShowAddModal(false)}
+          onSuccess={() => {
+            setShowAddModal(false);
+            fetchAttendance();
+            toast.success("Attendance marked successfully.");
+          }}
+        />
+      )}
+
+      {/* View Attendance */}
+      {selectedAttendance && (
+        <ViewModal
+          isOpen={showViewModal}
+          title="Attendance Details"
+          onClose={() => {
+            setShowViewModal(false);
+            setSelectedAttendance(null);
+          }}
+          data={[
+            {
+              label: "Member",
+              value:
+                selectedAttendance.memberId?.userId?.name ||
+                "Unknown Member",
+            },
+            {
+              label: "Email",
+              value: selectedAttendance.memberId?.userId?.email || "—",
+            },
+            {
+              label: "Phone",
+              value: selectedAttendance.memberId?.userId?.phone || "—",
+            },
+            {
+              label: "Date",
+              value: formatDate(selectedAttendance.date),
+            },
+            {
+              label: "Check In",
+              value: formatTime(selectedAttendance.checkIn),
+            },
+            {
+              label: "Check Out",
+              value: formatTime(selectedAttendance.checkOut),
+            },
+            {
+              label: "Status",
+              value: selectedAttendance.status.toUpperCase(),
+            },
+          ]}
+        />
+      )}
+
+      {/* Edit Attendance */}
+      <AddEditModal
+        isOpen={showEditModal}
+        onClose={() => {
+          setShowEditModal(false);
+          setSelectedAttendance(null);
+        }}
+        onSubmit={handleUpdate}
+        title="Edit Attendance"
+        description="Update member attendance details."
+        submitText="Update Attendance"
+        submittingText="Updating..."
+        submitting={submitting}
+        icon={<CalendarCheck size={22} />}
+        maxWidth="max-w-lg"
+      >
+        <div>
+          <label className="mb-2 block text-sm text-gray-300">
+            Member
+          </label>
+          <input
+            type="text"
+            value={
+              selectedAttendance?.memberId?.userId?.name ||
+              "Unknown Member"
+            }
+            disabled
+            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-gray-400 outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm text-gray-300">
+            Check In
+          </label>
+          <input
+            type="time"
+            value={editForm.checkIn}
+            onChange={(e) =>
+              setEditForm({
+                ...editForm,
+                checkIn: e.target.value,
+              })
+            }
+            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm text-gray-300">
+            Check Out
+          </label>
+          <input
+            type="time"
+            value={editForm.checkOut}
+            onChange={(e) =>
+              setEditForm({
+                ...editForm,
+                checkOut: e.target.value,
+              })
+            }
+            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm text-gray-300">
+            Attendance Status
+          </label>
+          <select
+            value={editForm.status}
+            onChange={(e) =>
+              setEditForm({
+                ...editForm,
+                status: e.target.value,
+              })
+            }
+            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
+          >
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+            <option value="late">Late</option>
+          </select>
+        </div>
+      </AddEditModal>
+
+      {/* Delete Attendance */}
+      <DeleteConfirmation
+        isOpen={showDeleteModal}
+        title="Delete Attendance"
+        message="Are you sure you want to delete this attendance record?"
+        itemName={
+          selectedAttendance?.memberId?.userId?.name || "Unknown Member"
+        }
+        loading={deleting}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setSelectedAttendance(null);
+        }}
+        onConfirm={confirmDelete}
+      />
+    </div>
+  );
+}

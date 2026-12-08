@@ -1,26 +1,30 @@
+
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+
 import connectDB from "@/lib/db";
 import Member from "@/models/Member";
 import User from "@/models/User";
 import MembershipPlan from "@/models/MembershipPlan";
-import { NextResponse } from "next/server";
-import {requirePermission} from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 
+// POST: Create a new member
 export async function POST(request) {
   try {
- await connectDB();
+    await connectDB();
+
     const access = await requirePermission("members.create");
-    if(!access.authorized) {
+
+    if (!access.authorized) {
       return NextResponse.json(
         {
-          success : false,
-          message : access.message,
+          success: false,
+          message: access.message,
         },
-        {status : access.status}
-      )
+        { status: access.status }
+      );
     }
-   
-     
-    // Get member details from request body
+
     const {
       userId,
       dateOfBirth,
@@ -33,12 +37,46 @@ export async function POST(request) {
       membershipStatus,
     } = await request.json();
 
-    // Check required fields
+    // Validate required fields
     if (!userId || !membershipPlanId) {
       return NextResponse.json(
         {
           success: false,
           message: "User ID and Membership Plan ID are required.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Validate MongoDB IDs
+    if (
+      !mongoose.isValidObjectId(userId) ||
+      !mongoose.isValidObjectId(membershipPlanId)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid User ID or Membership Plan ID.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Validate membership dates
+    const startDate = new Date(membershipStartDate);
+    const endDate = new Date(membershipEndDate);
+
+    if (
+      !membershipStartDate ||
+      !membershipEndDate ||
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime()) ||
+      endDate <= startDate
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Please provide valid membership dates.",
         },
         { status: 400 }
       );
@@ -94,9 +132,9 @@ export async function POST(request) {
       address,
       emergencyContact,
       membershipPlanId,
-      membershipStartDate,
-      membershipEndDate,
-      membershipStatus,
+      membershipStartDate: startDate,
+      membershipEndDate: endDate,
+      membershipStatus: membershipStatus || "active",
     });
 
     return NextResponse.json(
@@ -107,11 +145,23 @@ export async function POST(request) {
       },
       { status: 201 }
     );
-
   } catch (error) {
     console.error("Create member error:", error);
 
-    if (error.name === "CastError") {
+    // Handle invalid JSON
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid request data.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      error.name === "CastError"
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -151,19 +201,21 @@ export async function POST(request) {
   }
 }
 
-
+// GET: Retrieve all members
 export async function GET() {
   try {
     await connectDB();
 
     const access = await requirePermission("members.view");
-    if(!access.authorized) {
-      return NextResponse.json({
-        success : false,
-        message : access.message,
-      },
-      {status : access.status}
-    )
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+        },
+        { status: access.status }
+      );
     }
 
     const members = await Member.find()
@@ -179,7 +231,6 @@ export async function GET() {
       },
       { status: 200 }
     );
-
   } catch (error) {
     console.error("Get all members error:", error);
 

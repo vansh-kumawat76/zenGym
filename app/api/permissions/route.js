@@ -3,6 +3,7 @@ import connectDB from "@/lib/db";
 import Permission from "@/models/Permission";
 import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth";
+import { unstable_rethrow } from "next/navigation";
 export async function GET() {
   try {
     await connectDB();
@@ -30,6 +31,7 @@ if (!auth.authorized) {
     );
 
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Get permissions error:", error);
 
     return NextResponse.json(
