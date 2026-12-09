@@ -1,6 +1,6 @@
 
 import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { seedPermissions } from "@/lib/seed/permissions";
 import { seedRoles } from "@/lib/seed/roles";
 import connectDB from "@/lib/db";
@@ -9,16 +9,19 @@ export async function POST() {
   try {
     await connectDB();
 
-    const access = await requirePermission("roles.update");
+    const user = await getCurrentUser();
 
-    if (!access.authorized) {
+    if (!user) {
       return NextResponse.json(
-        { success: false, message: access.message },
-        { status: access.status }
+        {
+          success: false,
+          message: "Authentication required. Please login.",
+        },
+        { status: 401 }
       );
     }
 
-    if (access.user.role !== "admin") {
+    if (user.role !== "admin") {
       return NextResponse.json(
         {
           success: false,

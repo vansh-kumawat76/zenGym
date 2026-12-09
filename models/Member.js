@@ -58,8 +58,8 @@ const MemberSchema = new mongoose.Schema(
 
     membershipStatus: {
       type: String,
-      enum: ["active", "expired", "paused", "cancelled"],
-      default: "active",
+      enum: ["pending", "active", "expired", "paused", "cancelled"],
+      default: "pending",
     },
   },
   {

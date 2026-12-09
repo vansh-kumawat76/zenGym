@@ -6,7 +6,7 @@ import connectDB from "@/lib/db";
 import MembershipPlan from "@/models/MembershipPlan";
 import Member from "@/models/Member";
 import { requirePermission } from "@/lib/auth";
-
+import Payment from "@/models/Payment";
 // GET: Retrieve membership plan by ID
 export async function GET(request, context) {
   try {
@@ -326,6 +326,22 @@ export async function DELETE(request, context) {
         { status: 409 }
       );
     }
+
+
+    // Prevent deletion if plan has payment history
+const existingPayment = await Payment.findOne({
+  membershipPlanId: id,
+});
+
+if (existingPayment) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "This plan has payment history and cannot be deleted.",
+    },
+    { status: 409 }
+  );
+}
 
     const deletedPlan = await MembershipPlan.findByIdAndDelete(id);
 

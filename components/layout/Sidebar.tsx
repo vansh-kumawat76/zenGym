@@ -13,8 +13,12 @@ import {
   Settings,
   UserCheck,
   CalendarCheck,
+  ClipboardList,
   PanelLeftClose,
   PanelLeftOpen,
+  Utensils,
+  TrendingUp,
+  BarChart3
 } from "lucide-react";
 
 // Naya menu item add karna ho to bas yaha ek line add karo
@@ -34,14 +38,46 @@ const menu = [
   {
     title: "Operations",
     items: [
-      { label: "Memberships", href: "/dashboard/memberships", icon: CreditCard },
-      { label: "Attendance", href: "/dashboard/attendance", icon: CalendarCheck },
+      {
+        label: "Memberships",
+        href: "/dashboard/memberships",
+        icon: CreditCard,
+      },
+      {
+        label: "Attendance",
+        href: "/dashboard/attendance",
+        icon: CalendarCheck,
+      },
+      {
+        label: "Workout Plans",
+        href: "/dashboard/workout-plans",
+        icon: ClipboardList,
+      },
+      {
+        label: "Diet Plans",
+        href: "/dashboard/diet-plans",
+        icon: Utensils,
+      },
+      {
+        label: "Progress Tracking",
+        href: "/dashboard/progress",
+        icon: TrendingUp,
+      },
+     {
+  label: "Reports & Analytics",
+  href: "/dashboard/reports",
+  icon: BarChart3,
+},
     ],
   },
   {
     title: "System",
     items: [
-      { label: "Roles & Permissions", href: "/dashboard/roles", icon: UserCheck },
+      {
+        label: "Roles & Permissions",
+        href: "/dashboard/roles",
+        icon: UserCheck,
+      },
       { label: "Settings", href: "/dashboard/settings", icon: Settings },
     ],
   },
@@ -119,13 +155,21 @@ export default function Sidebar() {
                         aria-current={active ? "page" : undefined}
                         className={`group relative flex items-center gap-3 rounded-2xl p-2 text-sm font-medium transition-colors ${
                           collapsed ? "justify-center" : ""
-                        } ${active ? "text-white" : "text-slate-400 hover:text-white"}`}
+                        } ${
+                          active
+                            ? "text-white"
+                            : "text-slate-400 hover:text-white"
+                        }`}
                       >
                         {/* Sliding highlight */}
                         {active && (
                           <motion.span
                             layoutId="active-pill"
-                            transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                            transition={{
+                              type: "spring",
+                              stiffness: 350,
+                              damping: 30,
+                            }}
                             className="absolute inset-0 rounded-2xl border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-transparent"
                           />
                         )}
@@ -169,7 +213,11 @@ export default function Sidebar() {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className="relative m-3 flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 py-3 text-sm text-slate-400 transition-colors hover:bg-emerald-400 hover:text-slate-950"
         >
-          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          {collapsed ? (
+            <PanelLeftOpen size={18} />
+          ) : (
+            <PanelLeftClose size={18} />
+          )}
           {!collapsed && <span className="whitespace-nowrap">Collapse</span>}
         </button>
       </div>

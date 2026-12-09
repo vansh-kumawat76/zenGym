@@ -3,6 +3,7 @@ import connectDB from "@/lib/db";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import signupSchema from "@/lib/validations/signupSchema";
+import Member from "@/models/Member";
 export async function POST(request) {
     try {
   await connectDB();
@@ -45,6 +46,10 @@ const { name, email, phone, password } = validation.data;
     passwordHash: hashPassword,
     role: "member",
   });
+  await Member.create({
+  userId: createUser._id,
+  membershipStatus: "pending",
+});
   if (createUser) {
     return NextResponse.json(
       {
