@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
+import cloudinaryImages from "@/lib/cloudinary-images";
 
-// Photo yahan rakho: public/images/gym-forgot.jpg
-const BG_IMAGE = "/images/image.png";
+const BG_IMAGE = cloudinaryImages.about.image;
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -142,26 +143,28 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="fixed inset-0 z-50 flex overflow-y-auto bg-[#0b0806] p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {/* Gym background image */}
+      {/* Cloudinary Background Image */}
       <div
         className="fixed inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${BG_IMAGE})` }}
+        style={{ backgroundImage: `url("${BG_IMAGE}")` }}
       />
-      {/* Halka overlay, taaki text saaf padha jaye */}
+
       <div className="fixed inset-0 bg-black/40" />
 
+      {/* Forgot Password Card */}
       <div className="relative m-auto w-full max-w-md rounded-2xl border border-white/10 bg-black/65 p-6 shadow-2xl backdrop-blur-md sm:p-8">
-        <h1 className="text-2xl font-bold text-white text-center">
+        <h1 className="text-center text-2xl font-bold text-white">
           Forgot Password?
         </h1>
 
-        <p className="mt-2 text-sm text-stone-400 text-center">
+        <p className="mt-2 text-center text-sm text-stone-400">
           Enter your registered email to receive a password reset OTP.
         </p>
 
+        {/* Send OTP */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-stone-300 mb-2">
+            <label className="mb-2 block text-sm font-medium text-stone-300">
               Email Address
             </label>
 
@@ -186,23 +189,28 @@ export default function ForgotPasswordPage() {
           </button>
         </form>
 
+        {/* Verify OTP */}
         {otpSent && !otpVerified && (
           <form
             onSubmit={handleVerifyOtp}
             className="mt-5 space-y-4"
           >
             <div>
-              <label className="block text-sm font-medium text-stone-300 mb-2">
+              <label className="mb-2 block text-sm font-medium text-stone-300">
                 Enter OTP
               </label>
 
               <input
                 type="text"
                 name="otp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 placeholder="Enter 6-digit OTP"
                 maxLength={6}
                 value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) =>
+                  setOtp(e.target.value.replace(/\D/g, ""))
+                }
                 required
                 className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white outline-none focus:border-amber-400"
               />
@@ -218,18 +226,20 @@ export default function ForgotPasswordPage() {
           </form>
         )}
 
+        {/* Reset Password */}
         {otpVerified && (
           <form
             onSubmit={handleResetPassword}
             className="mt-5 space-y-4"
           >
             <div>
-              <label className="block text-sm font-medium text-stone-300 mb-2">
+              <label className="mb-2 block text-sm font-medium text-stone-300">
                 New Password
               </label>
 
               <input
                 type="password"
+                autoComplete="new-password"
                 placeholder="Enter new password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -239,12 +249,13 @@ export default function ForgotPasswordPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-stone-300 mb-2">
+              <label className="mb-2 block text-sm font-medium text-stone-300">
                 Confirm Password
               </label>
 
               <input
                 type="password"
+                autoComplete="new-password"
                 placeholder="Confirm new password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

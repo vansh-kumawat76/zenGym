@@ -9,12 +9,11 @@ import { toast } from "react-toastify";
 import { isAxiosError } from "axios";
 import { z } from "zod";
 import { motion, AnimatePresence, MotionConfig, useAnimate } from "motion/react";
-
+import cloudinaryImages from "@/lib/cloudinary-images";
 type SignupFormData = z.infer<typeof signupSchema>;
 
 /* Image Next.js ke `public/images/` folder me daalo */
-const BG_IMAGE = "/images/signup-gym.jpg";
-
+const BG_IMAGE = cloudinaryImages.about.signup;
 /* ================================================================== */
 /* Icons                                                               */
 /* ================================================================== */
@@ -185,7 +184,7 @@ export default function SignupPage() {
         {/* Background: sirf gym image + dark overlay */}
         <div
           className="fixed inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${BG_IMAGE})` }}
+          style={{ backgroundImage: `url("${BG_IMAGE}")` }}
         />
         <div className="fixed inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/40" />
 

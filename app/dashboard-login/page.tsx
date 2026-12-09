@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -10,11 +11,11 @@ import { isAxiosError } from "axios";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { motion, type Variants } from "motion/react";
+import cloudinaryImages from "@/lib/cloudinary-images";
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
-// Photo yahan rakho: public/images/gym-login.jpg
-const BG_IMAGE = "/images/unisex.jpg";
+const BG_IMAGE = cloudinaryImages.about.unisex;
 
 const container: Variants = {
   hidden: {},
@@ -33,7 +34,13 @@ const inputClass = (hasError: boolean) =>
       : "border-white/10 focus:border-amber-400 focus:ring-amber-400/15"
   }`;
 
-function Icon({ path, className = "h-5 w-5" }: { path: string; className?: string }) {
+function Icon({
+  path,
+  className = "h-5 w-5",
+}: {
+  path: string;
+  className?: string;
+}) {
   return (
     <svg
       className={className}
@@ -99,7 +106,7 @@ export default function DashboardLoginPage() {
   return (
     <main className="fixed inset-0 z-50 overflow-hidden bg-[#0b0806]">
       <div className="grid h-full lg:grid-cols-2">
-        {/* Left: image saaf, bina dark overlay ke (desktop) */}
+        {/* Left: Desktop Background Image */}
         <section className="relative hidden overflow-hidden lg:block">
           <motion.div
             className="absolute inset-0 bg-cover bg-[position:center_58%]"
@@ -108,8 +115,9 @@ export default function DashboardLoginPage() {
             animate={{ scale: 1 }}
             transition={{ duration: 6, ease: "easeOut" }}
           />
-          {/* Sirf neeche (text ke liye) aur right edge par halka fade */}
+
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0806]/90 via-transparent to-transparent" />
+
           <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-[#0b0806] to-transparent" />
 
           <motion.div
@@ -122,146 +130,195 @@ export default function DashboardLoginPage() {
               <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400 text-black">
                 <Icon path={ICONS.dumbbell} className="h-6 w-6" />
               </div>
+
               <span className="text-xl font-black tracking-wide text-white">
                 Zen<span className="text-amber-400">Gym</span>
               </span>
             </motion.div>
-            <motion.h2 variants={item} className="mt-3 text-3xl font-black uppercase text-white drop-shadow-lg xl:text-4xl">
-              Train hard. <span className="text-amber-400">Manage smart.</span>
+
+            <motion.h2
+              variants={item}
+              className="mt-3 text-3xl font-black uppercase text-white drop-shadow-lg xl:text-4xl"
+            >
+              Train hard.{" "}
+              <span className="text-amber-400">Manage smart.</span>
             </motion.h2>
           </motion.div>
         </section>
 
-        {/* Right: form. Mobile par image iske peeche dikhegi */}
+        {/* Right: Login Form */}
         <div className="relative flex min-h-0 overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div
             className="fixed inset-0 bg-cover bg-center lg:hidden"
             style={{ backgroundImage: `url(${BG_IMAGE})` }}
           />
+
           <div className="fixed inset-0 bg-black/45 lg:hidden" />
-          <div className="pointer-events-none absolute left-1/2 top-1/2 h-96 w-96 -transtone-x-1/2 -transtone-y-1/2 rounded-full bg-amber-500/15 blur-3xl" />
 
-        {/* Login card */}
-        <motion.section
-          initial={{ opacity: 0, y: 40, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="relative m-auto w-full max-w-md rounded-3xl border border-white/10 bg-black/55 p-6 shadow-2xl shadow-amber-950/50 backdrop-blur-md sm:p-8"
-        >
-          <motion.div variants={container} initial="hidden" animate="show">
-            <motion.div variants={item} className="text-center">
-              <motion.div
-                className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-gray-300 to-gray-500 text-black shadow-lg shadow-amber-500/30"
-                animate={{ rotate: [0, -8, 8, 0] }}
-                transition={{ duration: 2, repeat: Infinity, repeatDelay: 2 }}
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-500/15 blur-3xl" />
+
+          {/* Login Card */}
+          <motion.section
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            className="relative m-auto w-full max-w-md rounded-3xl border border-white/10 bg-black/55 p-6 shadow-2xl shadow-amber-950/50 backdrop-blur-md sm:p-8"
+          >
+            <motion.div variants={container} initial="hidden" animate="show">
+              <motion.div variants={item} className="text-center">
+                <motion.div
+                  className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-gray-300 to-gray-500 text-black shadow-lg shadow-amber-500/30"
+                  animate={{ rotate: [0, -8, 8, 0] }}
+                  transition={{
+                    duration: 2,
+                    repeat: Infinity,
+                    repeatDelay: 2,
+                  }}
+                >
+                  <Icon path={ICONS.dumbbell} className="h-8 w-8" />
+                </motion.div>
+
+                <h1 className="mt-3 text-2xl font-bold text-white">
+                  Admin / Trainer Login
+                </h1>
+
+                <p className="mt-2 text-sm text-stone-400">
+                  Dashboard access karne ke liye sign in karein
+                </p>
+              </motion.div>
+
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                noValidate
+                className="mt-5 space-y-4"
               >
-                <Icon path={ICONS.dumbbell} className="h-8 w-8" />
-              </motion.div>
-              <h1 className="mt-3 text-2xl font-bold text-white">
-                Admin / Trainer Login
-              </h1>
-              <p className="mt-2 text-sm text-stone-400">
-                Dashboard access karne ke liye sign in karein
-              </p>
-            </motion.div>
-
-            <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
-              <motion.div variants={item}>
-                <label htmlFor="email" className="mb-2 block text-sm font-medium text-stone-300">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -transtone-y-1/2 text-stone-400">
-                    <Icon path={ICONS.mail} />
-                  </span>
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    {...register("email")}
-                    placeholder="Enter your email"
-                    aria-invalid={!!errors.email}
-                    className={inputClass(!!errors.email)}
-                  />
-                </div>
-                {errors.email && (
-                  <motion.p initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="mt-1.5 text-sm text-red-400">
-                    {errors.email.message}
-                  </motion.p>
-                )}
-              </motion.div>
-
-              <motion.div variants={item}>
-                <label htmlFor="password" className="mb-2 block text-sm font-medium text-stone-300">
-                  Password
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -transtone-y-1/2 text-stone-400">
-                    <Icon path={ICONS.lock} />
-                  </span>
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    {...register("password")}
-                    placeholder="Enter your password"
-                    aria-invalid={!!errors.password}
-                    className={`${inputClass(!!errors.password)} !pr-12`}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-4 top-1/2 -transtone-y-1/2 text-stone-400 hover:text-amber-300"
+                {/* Email */}
+                <motion.div variants={item}>
+                  <label
+                    htmlFor="email"
+                    className="mb-2 block text-sm font-medium text-stone-300"
                   >
-                    <Icon path={showPassword ? ICONS.eyeOff : ICONS.eye} />
-                  </button>
-                </div>
-                {errors.password && (
-                  <motion.p initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="mt-1.5 text-sm text-red-400">
-                    {errors.password.message}
-                  </motion.p>
-                )}
-              </motion.div>
+                    Email Address
+                  </label>
 
-                               <motion.div variants={item} className="flex justify-end">
-                <a
-                  href="/forgot-password"
-                  className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
-                >
-                  Forgot Password?
-                </a>
-              </motion.div>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400">
+                      <Icon path={ICONS.mail} />
+                    </span>
 
-              <motion.div variants={item}>
-                <motion.button
-                  type="submit"
-                  disabled={isSubmitting}
-                  whileHover={isSubmitting ? undefined : { scale: 1.02 }}
-                  whileTap={isSubmitting ? undefined : { scale: 0.97 }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-300 to-green-900 py-3 font-bold text-black shadow-lg shadow-amber-100/25 transition-shadow hover:shadow-amber-100/50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" />
-                      Logging in...
-                    </>
-                  ) : (
-                    <>
-                      Login to Dashboard
-                      <Icon path={ICONS.arrow} />
-                    </>
+                    <input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      {...register("email")}
+                      placeholder="Enter your email"
+                      aria-invalid={!!errors.email}
+                      className={inputClass(!!errors.email)}
+                    />
+                  </div>
+
+                  {errors.email && (
+                    <motion.p
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="mt-1.5 text-sm text-red-400"
+                    >
+                      {errors.email.message}
+                    </motion.p>
                   )}
-                </motion.button>
-              </motion.div>
-            </form>
+                </motion.div>
 
-            <motion.p variants={item} className="mt-4 text-center text-xs text-stone-500">
-              Sirf authorized admins aur trainers ke liye
-            </motion.p>
-          </motion.div>
-        </motion.section>
+                {/* Password */}
+                <motion.div variants={item}>
+                  <label
+                    htmlFor="password"
+                    className="mb-2 block text-sm font-medium text-stone-300"
+                  >
+                    Password
+                  </label>
+
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400">
+                      <Icon path={ICONS.lock} />
+                    </span>
+
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      {...register("password")}
+                      placeholder="Enter your password"
+                      aria-invalid={!!errors.password}
+                      className={`${inputClass(!!errors.password)} !pr-12`}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-amber-300"
+                    >
+                      <Icon
+                        path={showPassword ? ICONS.eyeOff : ICONS.eye}
+                      />
+                    </button>
+                  </div>
+
+                  {errors.password && (
+                    <motion.p
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="mt-1.5 text-sm text-red-400"
+                    >
+                      {errors.password.message}
+                    </motion.p>
+                  )}
+                </motion.div>
+
+                {/* Forgot Password */}
+                <motion.div variants={item} className="flex justify-end">
+                  <a
+                    href="/forgot-password"
+                    className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
+                  >
+                    Forgot Password?
+                  </a>
+                </motion.div>
+
+                {/* Submit */}
+                <motion.div variants={item}>
+                  <motion.button
+                    type="submit"
+                    disabled={isSubmitting}
+                    whileHover={isSubmitting ? undefined : { scale: 1.02 }}
+                    whileTap={isSubmitting ? undefined : { scale: 0.97 }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-300 to-green-900 py-3 font-bold text-black shadow-lg shadow-amber-100/25 transition-shadow hover:shadow-amber-100/50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" />
+                        Logging in...
+                      </>
+                    ) : (
+                      <>
+                        Login to Dashboard
+                        <Icon path={ICONS.arrow} />
+                      </>
+                    )}
+                  </motion.button>
+                </motion.div>
+              </form>
+
+              <motion.p
+                variants={item}
+                className="mt-4 text-center text-xs text-stone-500"
+              >
+                Sirf authorized admins aur trainers ke liye
+              </motion.p>
+            </motion.div>
+          </motion.section>
         </div>
       </div>
     </main>

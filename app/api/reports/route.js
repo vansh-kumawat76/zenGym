@@ -1,5 +1,5 @@
 
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import connectDB from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import Payment from "@/models/Payment";
@@ -9,6 +9,9 @@ import User from "@/models/User";
 import Trainer from "@/models/Trainer";
 
 export async function GET() {
+  // Must stay outside try/catch so Next.js can handle prerender signals.
+  await connection();
+
   try {
     await connectDB();
 
@@ -80,7 +83,12 @@ export async function GET() {
       ]),
 
       User.aggregate([
-        { $match: { role: "member", assignedTrainerId: { $ne: null } } },
+        {
+          $match: {
+            role: "member",
+            assignedTrainerId: { $ne: null },
+          },
+        },
         {
           $group: {
             _id: "$assignedTrainerId",
