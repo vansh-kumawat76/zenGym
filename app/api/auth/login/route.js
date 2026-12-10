@@ -9,6 +9,13 @@ export async function POST(request) {
     await connectDB();
 
     const { email, password , portal} = await request.json();
+    console.log("LOGIN EMAIL:", normalizedEmail);
+
+console.log("USER FOUND:", Boolean(existUser));
+
+console.log("USER ROLE:", existUser?.role);
+
+console.log("HASH EXISTS:", Boolean(existUser?.passwordHash));
       console.log("LOGIN API HIT");
     if(!email || !password) {
         return NextResponse.json({
