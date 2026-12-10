@@ -1,3 +1,4 @@
+
 import User from "@/models/User";
 import connectDB from "@/lib/db";
 import { NextResponse } from "next/server";
@@ -8,120 +9,125 @@ export async function POST(request) {
   try {
     await connectDB();
 
-    const { email, password , portal} = await request.json();
-    console.log("LOGIN EMAIL:", normalizedEmail);
+    console.log("LOGIN API HIT");
 
-console.log("USER FOUND:", Boolean(existUser));
+    const { email, password, portal } = await request.json();
 
-console.log("USER ROLE:", existUser?.role);
-
-console.log("HASH EXISTS:", Boolean(existUser?.passwordHash));
-      console.log("LOGIN API HIT");
-    if(!email || !password) {
-        return NextResponse.json({
-            success : false,
-            message : "Please provide email & password.",
+    if (!email || !password) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Please provide email and password.",
         },
-        {status : 400}
-    );
+        { status: 400 }
+      );
     }
 
-    if(!["dashboard", "frontend"].includes(portal)) {
-      return NextResponse.json({
-        success : false,
-        message : "Invalid login portal.",
-      },
-      {status : 400}
-    )
+    if (!["dashboard", "frontend"].includes(portal)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid login portal.",
+        },
+        { status: 400 }
+      );
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-   const existUser = await User.findOne({
-  email: normalizedEmail,
-}).select("+passwordHash");
 
-if (!existUser) {
-  return NextResponse.json(
-    {
-      success: false,
-      message: "Invalid email or password.",
-    },
-    { status: 401 }
-  );
-}
+    console.log("LOGIN EMAIL:", normalizedEmail);
 
- const allowedRoles = portal === "dashboard" ? ["admin", "trainer"] : ["member"];
+    const existUser = await User.findOne({
+      email: normalizedEmail,
+    }).select("+passwordHash");
 
- if(!allowedRoles.includes(existUser.role)) {
-  return NextResponse.json({
-    success : false,
-    message : "You are not allowed to login through this portal.",
-  },
-  {status : 403}
-)
- }
+    console.log("USER FOUND:", Boolean(existUser));
+    console.log("USER ROLE:", existUser?.role);
+    console.log("HASH EXISTS:", Boolean(existUser?.passwordHash));
 
- console.log("Admin login debug:", {
-  email: existUser.email,
-  role: existUser.role,
-  hashExists: Boolean(existUser.passwordHash),
-  hashLength: existUser.passwordHash?.length,
-  hashPrefix: existUser.passwordHash?.slice(0, 7),
-});
+    if (!existUser) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid email or password.",
+        },
+        { status: 401 }
+      );
+    }
 
-  const isPasswordValid = await bcrypt.compare(
-  password,
-  existUser.passwordHash
-);
+    const allowedRoles =
+      portal === "dashboard" ? ["admin", "trainer"] : ["member"];
 
-if(!isPasswordValid) {
-    return NextResponse.json({
-        success : false,
-        message : "Invalid email or password."
-    },
-    {status : 401}
-)
-}
+    if (!allowedRoles.includes(existUser.role)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "You are not allowed to login through this portal.",
+        },
+        { status: 403 }
+      );
+    }
 
-if (!process.env.JWT_SECRET) {
-  throw new Error("JWT_SECRET is not configured.");
-}
-
-const token = jwt.sign(
-  {
-    userId: existUser._id,
-    role: existUser.role,
-  },
-  process.env.JWT_SECRET,
-  {
-    expiresIn: "7d",
-  }
-);
-
-const response = NextResponse.json(
-  {
-    success: true,
-    message: "Login successful.",
-    user: {
-      id: existUser._id,
-      name: existUser.name,
-      email: existUser.email,
+    console.log("Admin login debug:", {
       role: existUser.role,
-    },
-  },
-  { status: 200 }
-);
+      hashExists: Boolean(existUser.passwordHash),
+      hashLength: existUser.passwordHash?.length,
+      hashPrefix: existUser.passwordHash?.slice(0, 7),
+    });
 
-response.cookies.set("token", token, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
-  maxAge: 7 * 24 * 60 * 60,
-});
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      existUser.passwordHash
+    );
 
-return response;
+    if (!isPasswordValid) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid email or password.",
+        },
+        { status: 401 }
+      );
+    }
 
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is not configured.");
+    }
+
+    const token = jwt.sign(
+      {
+        userId: existUser._id,
+        role: existUser.role,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      }
+    );
+
+    const response = NextResponse.json(
+      {
+        success: true,
+        message: "Login successful.",
+        user: {
+          id: existUser._id,
+          name: existUser.name,
+          email: existUser.email,
+          role: existUser.role,
+        },
+      },
+      { status: 200 }
+    );
+
+    response.cookies.set("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60,
+    });
+
+    return response;
   } catch (error) {
     console.error("Login error:", error);
 
