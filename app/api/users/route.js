@@ -1,22 +1,27 @@
+
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import { requirePermission } from "@/lib/auth";
-import { success } from "zod";
-import { fa } from "zod/locales";
 
+// CREATE USER
 export async function POST(request) {
   try {
     await connectDB();
-    if(!access.authorized) {
-      return NextResponse.json({
-        success : false,
-        message : access.message,
-      },
-      {status : access.status}
-    )
+
+    const access = await requirePermission("users.create");
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+        },
+        { status: access.status }
+      );
     }
+
     const { name, email, phone, password, fitnessMetrics } =
       await request.json();
 
@@ -100,15 +105,19 @@ export async function POST(request) {
 export async function GET() {
   try {
     await connectDB();
-   const access = await requirePermission("users.view");
-   if(!access.authorized) {
-    return NextResponse.json({
-      success :false,
-      message : access.message,
-    },
-    {status : access.status}
-  )
-   }
+
+    const access = await requirePermission("users.view");
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+        },
+        { status: access.status }
+      );
+    }
+
     const users = await User.find()
       .select("-passwordHash")
       .sort({ createdAt: -1 });
@@ -121,7 +130,6 @@ export async function GET() {
       },
       { status: 200 }
     );
-
   } catch (error) {
     console.error("Get all users error:", error);
 
