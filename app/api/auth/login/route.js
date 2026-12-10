@@ -40,7 +40,13 @@ export async function POST(request) {
     const existUser = await User.findOne({
       email: normalizedEmail,
     }).select("+passwordHash");
-
+   
+    console.log("USER COLLECTION:", User.collection.name);
+console.log("TOTAL USERS:", await User.countDocuments());
+console.log(
+  "ADMIN USERS:",
+  await User.countDocuments({ role: "admin" })
+);
     console.log("USER FOUND:", Boolean(existUser));
     console.log("USER ROLE:", existUser?.role);
     console.log("HASH EXISTS:", Boolean(existUser?.passwordHash));
