@@ -9,7 +9,7 @@ export async function POST(request) {
     await connectDB();
 
     const { email, password , portal} = await request.json();
-      
+      console.log("LOGIN API HIT");
     if(!email || !password) {
         return NextResponse.json({
             success : false,
