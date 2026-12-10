@@ -54,6 +54,14 @@ if (!existUser) {
 )
  }
 
+ console.log("Admin login debug:", {
+  email: existUser.email,
+  role: existUser.role,
+  hashExists: Boolean(existUser.passwordHash),
+  hashLength: existUser.passwordHash?.length,
+  hashPrefix: existUser.passwordHash?.slice(0, 7),
+});
+
   const isPasswordValid = await bcrypt.compare(
   password,
   existUser.passwordHash
