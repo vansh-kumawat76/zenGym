@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { X, Dumbbell, Plus, Trash2 } from "lucide-react";
 import api from "@/lib/axios";
 import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
 
 type Exercise = {
   name: string;
@@ -62,6 +63,57 @@ export default function WorkoutPlanModal({
   const [formData, setFormData] = useState(initialFormData);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+
+  // Validation
+  const validateForm = (data: typeof formData) => {
+    const errors: Record<string, string> = {};
+
+    if (!data.name.trim()) {
+      errors.name = "Plan name is required.";
+    } else if (data.name.trim().length < 2) {
+      errors.name = "Plan name must be at least 2 characters.";
+    }
+
+    if (
+      !Number.isInteger(data.durationInWeeks) ||
+      data.durationInWeeks < 1
+    ) {
+      errors.durationInWeeks = "Duration must be at least 1 week.";
+    }
+
+    if (data.exercises.length === 0) {
+      errors.exercises = "At least one exercise is required.";
+    }
+
+    data.exercises.forEach((exercise, index) => {
+      if (!exercise.name.trim()) {
+        errors[`exercise-${index}-name`] =
+          "Exercise name is required.";
+      }
+
+      if (!Number.isInteger(exercise.sets) || exercise.sets < 1) {
+        errors[`exercise-${index}-sets`] =
+          "Sets must be at least 1.";
+      }
+
+      if (!Number.isInteger(exercise.reps) || exercise.reps < 1) {
+        errors[`exercise-${index}-reps`] =
+          "Reps must be at least 1.";
+      }
+
+      if (
+        !Number.isInteger(exercise.restInSeconds) ||
+        exercise.restInSeconds < 0
+      ) {
+        errors[`exercise-${index}-rest`] =
+          "Rest must be zero or greater.";
+      }
+    });
+
+    return errors;
+  };
 
   // Prefill form when editing
   useEffect(() => {
@@ -90,6 +142,10 @@ export default function WorkoutPlanModal({
         exercises: [{ ...emptyExercise }],
       });
     }
+
+    setFieldErrors({});
+    setHasSubmitted(false);
+    setError("");
   }, [plan]);
 
   // Handle basic input changes
@@ -100,15 +156,21 @@ export default function WorkoutPlanModal({
   ) => {
     const { name, value, type } = e.target;
 
-    setFormData((prev) => ({
-      ...prev,
+    const updatedData = {
+      ...formData,
       [name]:
         type === "checkbox"
           ? (e.target as HTMLInputElement).checked
           : type === "number"
             ? Number(value)
             : value,
-    }));
+    };
+
+    setFormData(updatedData);
+
+    if (hasSubmitted) {
+      setFieldErrors(validateForm(updatedData));
+    }
   };
 
   // Handle exercise changes
@@ -117,9 +179,9 @@ export default function WorkoutPlanModal({
     field: keyof Exercise,
     value: string
   ) => {
-    setFormData((prev) => ({
-      ...prev,
-      exercises: prev.exercises.map((exercise, i) =>
+    const updatedData = {
+      ...formData,
+      exercises: formData.exercises.map((exercise, i) =>
         i === index
           ? {
               ...exercise,
@@ -130,35 +192,64 @@ export default function WorkoutPlanModal({
             }
           : exercise
       ),
-    }));
+    };
+
+    setFormData(updatedData);
+
+    if (hasSubmitted) {
+      setFieldErrors(validateForm(updatedData));
+    }
   };
 
   // Add exercise
   const addExercise = () => {
-    setFormData((prev) => ({
-      ...prev,
-      exercises: [...prev.exercises, { ...emptyExercise }],
-    }));
+    const updatedData = {
+      ...formData,
+      exercises: [...formData.exercises, { ...emptyExercise }],
+    };
+
+    setFormData(updatedData);
+
+    if (hasSubmitted) {
+      setFieldErrors(validateForm(updatedData));
+    }
   };
 
   // Remove exercise
   const removeExercise = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      exercises: prev.exercises.filter((_, i) => i !== index),
-    }));
+    const updatedData = {
+      ...formData,
+      exercises: formData.exercises.filter((_, i) => i !== index),
+    };
+
+    setFormData(updatedData);
+
+    if (hasSubmitted) {
+      setFieldErrors(validateForm(updatedData));
+    }
   };
 
   // Submit form
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    setHasSubmitted(true);
+
+    const validationErrors = validateForm(formData);
+    setFieldErrors(validationErrors);
+    setError("");
+
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
+
     try {
       setSubmitting(true);
-      setError("");
 
       const payload = {
         ...formData,
+        name: formData.name.trim(),
+        description: formData.description.trim(),
         exercises: formData.exercises.map((exercise) => ({
           ...exercise,
           name: exercise.name.trim(),
@@ -166,44 +257,38 @@ export default function WorkoutPlanModal({
         })),
       };
 
-      if (
-        payload.exercises.length === 0 ||
-        payload.exercises.some(
-          (exercise) =>
-            !exercise.name ||
-            exercise.sets < 1 ||
-            exercise.reps < 1 ||
-            exercise.restInSeconds < 0
-        )
-      ) {
-        setError(
-          "Please add at least one valid exercise with correct sets and reps."
-        );
-        return;
-      }
-
       const response = plan
         ? await api.put(`/api/workout-plans/${plan._id}`, payload)
         : await api.post("/api/workout-plans", payload);
 
       if (response.data.success) {
+        toast.success(
+          plan
+            ? "Workout plan updated successfully."
+            : "Workout plan created successfully."
+        );
+
         onSuccess();
         onClose();
       } else {
-        setError(
+        const message =
           response.data.message ||
-            "Unable to save workout plan. Please try again."
-        );
+          "Unable to save workout plan. Please try again.";
+
+        setError(message);
+        toast.error(message);
       }
     } catch (error) {
+      let message = "Something went wrong. Please try again.";
+
       if (isAxiosError(error)) {
-        setError(
+        message =
           error.response?.data?.message ||
-            "Unable to save workout plan. Please try again."
-        );
-      } else {
-        setError("Something went wrong. Please try again.");
+          "Unable to save workout plan. Please try again.";
       }
+
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -212,13 +297,18 @@ export default function WorkoutPlanModal({
   const inputClass =
     "w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-emerald-500";
 
-  const labelClass =
-    "mb-2 block text-sm font-medium text-slate-300";
+  const getInputClass = (hasError: boolean) =>
+    `${inputClass} ${
+      hasError ? "border-red-500 focus:border-red-500" : ""
+    }`;
+
+  const labelClass = "mb-2 block text-sm font-medium text-slate-300";
+
+  const errorClass = "mt-1 text-sm text-red-400";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -249,8 +339,11 @@ export default function WorkoutPlanModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-6"
+        >
           {/* Basic Details */}
           <div>
             <h3 className="mb-4 text-lg font-semibold text-white">
@@ -266,10 +359,13 @@ export default function WorkoutPlanModal({
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={getInputClass(!!fieldErrors.name)}
                   placeholder="e.g. Beginner Strength Training"
-                  required
                 />
+
+                {fieldErrors.name && (
+                  <p className={errorClass}>{fieldErrors.name}</p>
+                )}
               </div>
 
               <div className="md:col-span-2">
@@ -293,7 +389,6 @@ export default function WorkoutPlanModal({
                   value={formData.goal}
                   onChange={handleChange}
                   className={inputClass}
-                  required
                 >
                   <option value="weight-loss">Weight Loss</option>
                   <option value="muscle-gain">Muscle Gain</option>
@@ -309,7 +404,6 @@ export default function WorkoutPlanModal({
                   value={formData.difficulty}
                   onChange={handleChange}
                   className={inputClass}
-                  required
                 >
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
@@ -328,9 +422,16 @@ export default function WorkoutPlanModal({
                   value={formData.durationInWeeks}
                   onChange={handleChange}
                   min="1"
-                  className={inputClass}
-                  required
+                  className={getInputClass(
+                    !!fieldErrors.durationInWeeks
+                  )}
                 />
+
+                {fieldErrors.durationInWeeks && (
+                  <p className={errorClass}>
+                    {fieldErrors.durationInWeeks}
+                  </p>
+                )}
               </div>
 
               {plan && (
@@ -378,6 +479,12 @@ export default function WorkoutPlanModal({
               </button>
             </div>
 
+            {fieldErrors.exercises && (
+              <p className="mb-3 text-sm text-red-400">
+                {fieldErrors.exercises}
+              </p>
+            )}
+
             <div className="space-y-4">
               {formData.exercises.map((exercise, index) => (
                 <div
@@ -410,12 +517,23 @@ export default function WorkoutPlanModal({
                         type="text"
                         value={exercise.name}
                         onChange={(e) =>
-                          handleExerciseChange(index, "name", e.target.value)
+                          handleExerciseChange(
+                            index,
+                            "name",
+                            e.target.value
+                          )
                         }
-                        className={inputClass}
+                        className={getInputClass(
+                          !!fieldErrors[`exercise-${index}-name`]
+                        )}
                         placeholder="e.g. Push Ups"
-                        required
                       />
+
+                      {fieldErrors[`exercise-${index}-name`] && (
+                        <p className={errorClass}>
+                          {fieldErrors[`exercise-${index}-name`]}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -425,12 +543,23 @@ export default function WorkoutPlanModal({
                         type="number"
                         value={exercise.sets}
                         onChange={(e) =>
-                          handleExerciseChange(index, "sets", e.target.value)
+                          handleExerciseChange(
+                            index,
+                            "sets",
+                            e.target.value
+                          )
                         }
-                        className={inputClass}
+                        className={getInputClass(
+                          !!fieldErrors[`exercise-${index}-sets`]
+                        )}
                         min="1"
-                        required
                       />
+
+                      {fieldErrors[`exercise-${index}-sets`] && (
+                        <p className={errorClass}>
+                          {fieldErrors[`exercise-${index}-sets`]}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -440,12 +569,23 @@ export default function WorkoutPlanModal({
                         type="number"
                         value={exercise.reps}
                         onChange={(e) =>
-                          handleExerciseChange(index, "reps", e.target.value)
+                          handleExerciseChange(
+                            index,
+                            "reps",
+                            e.target.value
+                          )
                         }
-                        className={inputClass}
+                        className={getInputClass(
+                          !!fieldErrors[`exercise-${index}-reps`]
+                        )}
                         min="1"
-                        required
                       />
+
+                      {fieldErrors[`exercise-${index}-reps`] && (
+                        <p className={errorClass}>
+                          {fieldErrors[`exercise-${index}-reps`]}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -463,9 +603,17 @@ export default function WorkoutPlanModal({
                             e.target.value
                           )
                         }
-                        className={inputClass}
+                        className={getInputClass(
+                          !!fieldErrors[`exercise-${index}-rest`]
+                        )}
                         min="0"
                       />
+
+                      {fieldErrors[`exercise-${index}-rest`] && (
+                        <p className={errorClass}>
+                          {fieldErrors[`exercise-${index}-rest`]}
+                        </p>
+                      )}
                     </div>
 
                     <div className="md:col-span-3">
@@ -474,7 +622,11 @@ export default function WorkoutPlanModal({
                       <textarea
                         value={exercise.notes}
                         onChange={(e) =>
-                          handleExerciseChange(index, "notes", e.target.value)
+                          handleExerciseChange(
+                            index,
+                            "notes",
+                            e.target.value
+                          )
                         }
                         className={inputClass}
                         rows={2}
@@ -487,7 +639,7 @@ export default function WorkoutPlanModal({
             </div>
           </div>
 
-          {/* Error */}
+          {/* API Error */}
           {error && (
             <p className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
               {error}
