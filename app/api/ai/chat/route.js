@@ -52,7 +52,7 @@ export async function POST(request) {
 
     // OpenAI API call
     const response = await openai.responses.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       instructions: `
         You are ZenGym AI Fitness Assistant.
 
