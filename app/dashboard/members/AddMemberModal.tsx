@@ -51,6 +51,30 @@ type MembershipPlan = {
   isActive: boolean;
 };
 
+type FormData = {
+  userId: string;
+  dateOfBirth: string;
+  gender: string;
+  address: string;
+  membershipPlanId: string;
+  membershipStartDate: string;
+  emergencyName: string;
+  emergencyPhone: string;
+  emergencyRelationship: string;
+};
+
+type FormErrors = Partial<Record<keyof FormData, string>>;
+
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 const formatDateForInput = (date?: string) => {
   if (!date) return "";
 
@@ -65,15 +89,17 @@ const formatDateForInput = (date?: string) => {
   return `${year}-${month}-${day}`;
 };
 
-const getTodayDate = () => {
-  const today = new Date();
-
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
+const getInitialFormData = (): FormData => ({
+  userId: "",
+  dateOfBirth: "",
+  gender: "male",
+  address: "",
+  membershipPlanId: "",
+  membershipStartDate: getTodayDate(),
+  emergencyName: "",
+  emergencyPhone: "",
+  emergencyRelationship: "",
+});
 
 export default function AddMemberModal({
   onClose,
@@ -85,35 +111,19 @@ export default function AddMemberModal({
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    userId: "",
-    dateOfBirth: "",
-    gender: "male",
-    address: "",
-    membershipPlanId: "",
-    membershipStartDate: getTodayDate(),
-    emergencyName: "",
-    emergencyPhone: "",
-    emergencyRelationship: "",
-  });
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
+
+  const [formData, setFormData] = useState<FormData>(
+    getInitialFormData()
+  );
 
   // Prefill form when editing
   useEffect(() => {
     if (!member) {
-      setFormData({
-        userId: "",
-        dateOfBirth: "",
-        gender: "male",
-        address: "",
-        membershipPlanId: "",
-        membershipStartDate: getTodayDate(),
-        emergencyName: "",
-        emergencyPhone: "",
-        emergencyRelationship: "",
-      });
-
+      setFormData(getInitialFormData());
+      setFieldErrors({});
       return;
     }
 
@@ -131,6 +141,8 @@ export default function AddMemberModal({
       emergencyRelationship:
         member.emergencyContact?.relationship || "",
     });
+
+    setFieldErrors({});
   }, [member]);
 
   // Fetch available users and membership plans
@@ -186,17 +198,113 @@ export default function AddMemberModal({
     };
   }, [member]);
 
+  // Validate individual fields
+  const validateField = (
+    name: keyof FormData,
+    value: string
+  ): string => {
+    const trimmedValue = value.trim();
+
+    switch (name) {
+      case "userId":
+        if (!trimmedValue) return "Please select a user.";
+        break;
+
+      case "dateOfBirth":
+        if (!trimmedValue) return "Date of birth is required.";
+        if (trimmedValue > getTodayDate()) {
+          return "Date of birth cannot be in the future.";
+        }
+        break;
+
+      case "gender":
+        if (!["male", "female", "other"].includes(value)) {
+          return "Please select a valid gender.";
+        }
+        break;
+
+      case "address":
+        if (!trimmedValue) return "Address is required.";
+        if (trimmedValue.length < 5) {
+          return "Address must be at least 5 characters.";
+        }
+        break;
+
+      case "membershipPlanId":
+        if (!trimmedValue) return "Please select a membership plan.";
+        break;
+
+      case "membershipStartDate":
+        if (!trimmedValue) return "Membership start date is required.";
+        break;
+
+      case "emergencyName":
+        if (!trimmedValue) return "Contact name is required.";
+        if (trimmedValue.length < 2) {
+          return "Contact name must be at least 2 characters.";
+        }
+        break;
+
+      case "emergencyPhone":
+        if (!trimmedValue) return "Contact phone is required.";
+        if (!/^[6-9]\d{9}$/.test(trimmedValue)) {
+          return "Enter a valid 10-digit Indian mobile number.";
+        }
+        break;
+
+      case "emergencyRelationship":
+        if (!trimmedValue) return "Relationship is required.";
+        if (trimmedValue.length < 2) {
+          return "Relationship must be at least 2 characters.";
+        }
+        break;
+    }
+
+    return "";
+  };
+
   // Handle input changes
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >
   ) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+
+    const fieldName = name as keyof FormData;
+
+    if (fieldName === "emergencyPhone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
 
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [fieldName]: value,
+    }));
+
+    setError("");
+
+    if (fieldErrors[fieldName]) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [fieldName]: validateField(fieldName, value),
+      }));
+    }
+  };
+
+  // Validate field on blur
+  const handleBlur = (
+    e: React.FocusEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
+    const name = e.target.name as keyof FormData;
+    const message = validateField(name, formData[name]);
+
+    setFieldErrors((prev) => ({
+      ...prev,
+      [name]: message,
     }));
   };
 
@@ -235,24 +343,39 @@ export default function AddMemberModal({
   ) => {
     e.preventDefault();
 
+    setError("");
+
+    const errors: FormErrors = {};
+
+    (Object.keys(formData) as (keyof FormData)[]).forEach((field) => {
+      const message = validateField(field, formData[field]);
+
+      if (message) {
+        errors[field] = message;
+      }
+    });
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    const membershipEndDate = calculateEndDate();
+
+    if (!membershipEndDate) {
+      setError("Unable to calculate membership end date.");
+      return;
+    }
+
     try {
       setSubmitting(true);
-      setError("");
-
-      const membershipEndDate = calculateEndDate();
-
-      if (!membershipEndDate) {
-        setError(
-          "Please select a valid membership plan and start date."
-        );
-        return;
-      }
 
       const payload = {
         userId: formData.userId,
         dateOfBirth: formData.dateOfBirth,
         gender: formData.gender,
-        address: formData.address,
+        address: formData.address.trim(),
 
         ...(member
           ? formData.membershipPlanId !==
@@ -266,9 +389,9 @@ export default function AddMemberModal({
         membershipStatus: member?.membershipStatus || "active",
 
         emergencyContact: {
-          name: formData.emergencyName,
+          name: formData.emergencyName.trim(),
           phone: formData.emergencyPhone,
-          relationship: formData.emergencyRelationship,
+          relationship: formData.emergencyRelationship.trim(),
         },
       };
 
@@ -303,11 +426,22 @@ export default function AddMemberModal({
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-60";
+  const inputClass = (field: keyof FormData) =>
+    `w-full rounded-lg border ${
+      fieldErrors[field]
+        ? "border-red-500 focus:border-red-500"
+        : "border-slate-700 focus:border-emerald-500"
+    } bg-slate-800 px-4 py-3 text-white outline-none transition disabled:cursor-not-allowed disabled:opacity-60`;
 
   const labelClass =
     "mb-2 block text-sm font-medium text-slate-300";
+
+  const renderFieldError = (field: keyof FormData) =>
+    fieldErrors[field] ? (
+      <p className="mt-1.5 text-xs text-red-400">
+        {fieldErrors[field]}
+      </p>
+    ) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -364,8 +498,11 @@ export default function AddMemberModal({
             Please create at least one user and one active membership plan first.
           </p>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-6"
+          >
             {/* Member Details */}
             <div>
               <h3 className="mb-4 text-lg font-semibold text-white">
@@ -373,7 +510,6 @@ export default function AddMemberModal({
               </h3>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                 <div className="md:col-span-2">
                   <label className={labelClass}>
                     Select User *
@@ -383,9 +519,9 @@ export default function AddMemberModal({
                     name="userId"
                     value={formData.userId}
                     onChange={handleChange}
-                    className={inputClass}
+                    onBlur={handleBlur}
+                    className={inputClass("userId")}
                     disabled={!!member}
-                    required
                   >
                     <option value="">Choose a user</option>
 
@@ -404,6 +540,8 @@ export default function AddMemberModal({
                       </option>
                     ))}
                   </select>
+
+                  {renderFieldError("userId")}
                 </div>
 
                 <div>
@@ -416,9 +554,12 @@ export default function AddMemberModal({
                     name="dateOfBirth"
                     value={formData.dateOfBirth}
                     onChange={handleChange}
-                    className={inputClass}
-                    required
+                    onBlur={handleBlur}
+                    max={getTodayDate()}
+                    className={inputClass("dateOfBirth")}
                   />
+
+                  {renderFieldError("dateOfBirth")}
                 </div>
 
                 <div>
@@ -430,13 +571,15 @@ export default function AddMemberModal({
                     name="gender"
                     value={formData.gender}
                     onChange={handleChange}
-                    className={inputClass}
-                    required
+                    onBlur={handleBlur}
+                    className={inputClass("gender")}
                   >
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                     <option value="other">Other</option>
                   </select>
+
+                  {renderFieldError("gender")}
                 </div>
 
                 <div className="md:col-span-2">
@@ -448,11 +591,13 @@ export default function AddMemberModal({
                     name="address"
                     value={formData.address}
                     onChange={handleChange}
-                    className={inputClass}
+                    onBlur={handleBlur}
+                    className={inputClass("address")}
                     rows={2}
                     placeholder="Enter member address"
-                    required
                   />
+
+                  {renderFieldError("address")}
                 </div>
               </div>
             </div>
@@ -464,7 +609,6 @@ export default function AddMemberModal({
               </h3>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                 <div className="md:col-span-2">
                   <label className={labelClass}>
                     Membership Plan *
@@ -474,8 +618,8 @@ export default function AddMemberModal({
                     name="membershipPlanId"
                     value={formData.membershipPlanId}
                     onChange={handleChange}
-                    className={inputClass}
-                    required
+                    onBlur={handleBlur}
+                    className={inputClass("membershipPlanId")}
                   >
                     <option value="">
                       Choose a membership plan
@@ -494,6 +638,8 @@ export default function AddMemberModal({
                       </option>
                     ))}
                   </select>
+
+                  {renderFieldError("membershipPlanId")}
                 </div>
 
                 <div>
@@ -506,9 +652,11 @@ export default function AddMemberModal({
                     name="membershipStartDate"
                     value={formData.membershipStartDate}
                     onChange={handleChange}
-                    className={inputClass}
-                    required
+                    onBlur={handleBlur}
+                    className={inputClass("membershipStartDate")}
                   />
+
+                  {renderFieldError("membershipStartDate")}
                 </div>
 
                 <div>
@@ -519,7 +667,7 @@ export default function AddMemberModal({
                   <input
                     type="date"
                     value={calculateEndDate()}
-                    className={`${inputClass} cursor-not-allowed opacity-70`}
+                    className={`${inputClass("membershipStartDate")} cursor-not-allowed opacity-70`}
                     readOnly
                   />
                 </div>
@@ -533,7 +681,6 @@ export default function AddMemberModal({
               </h3>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                 <div>
                   <label className={labelClass}>
                     Contact Name *
@@ -544,10 +691,12 @@ export default function AddMemberModal({
                     name="emergencyName"
                     value={formData.emergencyName}
                     onChange={handleChange}
-                    className={inputClass}
+                    onBlur={handleBlur}
+                    className={inputClass("emergencyName")}
                     placeholder="Enter contact name"
-                    required
                   />
+
+                  {renderFieldError("emergencyName")}
                 </div>
 
                 <div>
@@ -560,10 +709,14 @@ export default function AddMemberModal({
                     name="emergencyPhone"
                     value={formData.emergencyPhone}
                     onChange={handleChange}
-                    className={inputClass}
-                    placeholder="Enter phone number"
-                    required
+                    onBlur={handleBlur}
+                    className={inputClass("emergencyPhone")}
+                    placeholder="Enter 10-digit phone number"
+                    maxLength={10}
+                    inputMode="numeric"
                   />
+
+                  {renderFieldError("emergencyPhone")}
                 </div>
 
                 <div className="md:col-span-2">
@@ -576,15 +729,17 @@ export default function AddMemberModal({
                     name="emergencyRelationship"
                     value={formData.emergencyRelationship}
                     onChange={handleChange}
-                    className={inputClass}
+                    onBlur={handleBlur}
+                    className={inputClass("emergencyRelationship")}
                     placeholder="e.g. Brother, Sister, Father"
-                    required
                   />
+
+                  {renderFieldError("emergencyRelationship")}
                 </div>
               </div>
             </div>
 
-            {/* Error Message */}
+            {/* API Error */}
             {error && (
               <p className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
                 {error}
@@ -593,7 +748,6 @@ export default function AddMemberModal({
 
             {/* Actions */}
             <div className="flex justify-end gap-3 border-t border-slate-800 pt-5">
-
               <button
                 type="button"
                 onClick={onClose}
