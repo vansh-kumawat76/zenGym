@@ -23,12 +23,29 @@ type AddMembershipModalProps = {
   plan?: MembershipPlan | null;
 };
 
+type FormData = {
+  name: string;
+  durationInDays: string;
+  price: string;
+  description: string;
+  features: string[];
+  isActive: boolean;
+};
+
+type FormErrors = {
+  name?: string;
+  durationInDays?: string;
+  price?: string;
+  description?: string;
+  features?: string;
+};
+
 export default function AddMembershipModal({
   onClose,
   onSuccess,
   plan,
 }: AddMembershipModalProps) {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     name: "",
     durationInDays: "",
     price: "",
@@ -37,6 +54,7 @@ export default function AddMembershipModal({
     isActive: true,
   });
 
+  const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -52,26 +70,144 @@ export default function AddMembershipModal({
     }
   }, [plan]);
 
+  const validateField = (
+    field: keyof FormErrors,
+    value: string
+  ): string => {
+    const trimmed = value.trim();
+
+    switch (field) {
+      case "name":
+        if (!trimmed) return "Plan name is required.";
+        if (trimmed.length < 2) {
+          return "Plan name must be at least 2 characters.";
+        }
+        break;
+
+      case "durationInDays": {
+        const duration = Number(value);
+
+        if (!trimmed) return "Duration is required.";
+        if (!Number.isInteger(duration) || duration < 1) {
+          return "Duration must be a positive whole number.";
+        }
+        break;
+      }
+
+      case "price": {
+        const price = Number(value);
+
+        if (!trimmed) return "Plan price is required.";
+        if (!Number.isFinite(price) || price < 0) {
+          return "Price must be a valid non-negative number.";
+        }
+        break;
+      }
+
+      case "description":
+        if (value.length > 500) {
+          return "Description cannot exceed 500 characters.";
+        }
+        break;
+    }
+
+    return "";
+  };
+
+  const validateFeatures = (features: string[]) => {
+    const trimmedFeatures = features
+      .map((feature) => feature.trim())
+      .filter(Boolean);
+
+    const normalizedFeatures = trimmedFeatures.map((feature) =>
+      feature.toLowerCase()
+    );
+
+    if (new Set(normalizedFeatures).size !== normalizedFeatures.length) {
+      return "Duplicate features are not allowed.";
+    }
+
+    return "";
+  };
+
+  const validateForm = () => {
+    const newErrors: FormErrors = {};
+
+    (["name", "durationInDays", "price", "description"] as const).forEach(
+      (field) => {
+        const message = validateField(field, formData[field]);
+        if (message) newErrors[field] = message;
+      }
+    );
+
+    const featureError = validateFeatures(formData.features);
+
+    if (featureError) {
+      newErrors.features = featureError;
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >
   ) => {
     const { name, value } = e.target;
+    const field = name as keyof FormErrors;
 
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
+
+    if (field in errors) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: validateField(field, value),
+      }));
+    }
   };
 
+  
+const handleBlur = (
+  e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>
+) => {
+  const field = e.target.name as keyof FormErrors;
+
+  if (
+    field === "name" ||
+    field === "durationInDays" ||
+    field === "price" ||
+    field === "description"
+  ) {
+    setErrors((prev) => ({
+      ...prev,
+      [field]: validateField(field, formData[field]),
+    }));
+  }
+};
+
+
   const handleFeatureChange = (index: number, value: string) => {
+    const updatedFeatures = formData.features.map((feature, i) =>
+      i === index ? value : feature
+    );
+
     setFormData((prev) => ({
       ...prev,
-      features: prev.features.map((feature, i) =>
-        i === index ? value : feature
-      ),
+      features: updatedFeatures,
     }));
+
+    if (errors.features) {
+      setErrors((prev) => ({
+        ...prev,
+        features: validateFeatures(updatedFeatures),
+      }));
+    }
   };
 
   const addFeature = () => {
@@ -82,61 +218,34 @@ export default function AddMembershipModal({
   };
 
   const removeFeature = (index: number) => {
+    const updatedFeatures = formData.features.filter(
+      (_, i) => i !== index
+    );
+
     setFormData((prev) => ({
       ...prev,
-      features: prev.features.filter((_, i) => i !== index),
+      features: updatedFeatures,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      features: validateFeatures(updatedFeatures),
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const trimmedName = formData.name.trim();
-
-    if (!trimmedName) {
-      toast.error("Please enter a plan name.");
-      return;
-    }
-
-    const duration = Number(formData.durationInDays);
-
-    if (
-      formData.durationInDays.trim() === "" ||
-      !Number.isInteger(duration) ||
-      duration < 1
-    ) {
-      toast.error("Duration must be a positive whole number of days.");
-      return;
-    }
-
-    const price = Number(formData.price);
-
-    if (
-      formData.price.trim() === "" ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      toast.error("Please enter a valid non-negative plan price.");
-      return;
-    }
+    if (!validateForm()) return;
 
     const trimmedFeatures = formData.features
       .map((feature) => feature.trim())
       .filter(Boolean);
 
-    const uniqueFeatures = [
-      ...new Set(trimmedFeatures.map((feature) => feature.toLowerCase())),
-    ];
-
-    if (uniqueFeatures.length !== trimmedFeatures.length) {
-      toast.error("Duplicate features are not allowed.");
-      return;
-    }
-
     const payload = {
-      name: trimmedName,
-      durationInDays: duration,
-      price,
+      name: formData.name.trim(),
+      durationInDays: Number(formData.durationInDays),
+      price: Number(formData.price),
       description: formData.description.trim(),
       features: trimmedFeatures,
       isActive: formData.isActive,
@@ -168,6 +277,21 @@ export default function AddMembershipModal({
       setLoading(false);
     }
   };
+
+  const inputClass = (field: keyof FormErrors) =>
+    `w-full rounded-lg border ${
+      errors[field]
+        ? "border-red-500 focus:border-red-500"
+        : "border-slate-700 focus:border-emerald-500"
+    } bg-slate-800 px-4 py-3 text-white outline-none transition`;
+
+  const labelClass =
+    "mb-2 block text-sm font-medium text-slate-300";
+
+  const renderError = (field: keyof FormErrors) =>
+    errors[field] ? (
+      <p className="mt-1.5 text-xs text-red-400">{errors[field]}</p>
+    ) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -201,85 +325,86 @@ export default function AddMembershipModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
-          {/* Plan Name */}
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-5 p-6"
+        >
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
-              Plan Name *
-            </label>
+            <label className={labelClass}>Plan Name *</label>
 
             <input
               name="name"
               value={formData.name}
               onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="e.g. Monthly Plan"
               maxLength={60}
-              required
               disabled={loading}
-              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-emerald-500"
+              className={inputClass("name")}
             />
+
+            {renderError("name")}
           </div>
 
-          {/* Duration and Price */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Duration (Days) *
-              </label>
+              <label className={labelClass}>Duration (Days) *</label>
 
               <input
                 type="number"
                 name="durationInDays"
                 value={formData.durationInDays}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 placeholder="30"
                 min="1"
                 step="1"
-                required
                 disabled={loading}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                className={inputClass("durationInDays")}
               />
+
+              {renderError("durationInDays")}
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Price (₹) *
-              </label>
+              <label className={labelClass}>Price (₹) *</label>
 
               <input
                 type="number"
                 name="price"
                 value={formData.price}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 placeholder="999"
                 min="0"
                 step="0.01"
-                required
                 disabled={loading}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                className={inputClass("price")}
               />
+
+              {renderError("price")}
             </div>
           </div>
 
-          {/* Description */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
-              Description
-            </label>
+            <label className={labelClass}>Description</label>
 
             <textarea
               name="description"
               value={formData.description}
               onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="Enter plan description..."
               rows={3}
               maxLength={500}
               disabled={loading}
-              className="w-full resize-none rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+              className={`${inputClass("description")} resize-none`}
             />
+
+            {renderError("description")}
           </div>
 
-          {/* Features */}
           <div>
             <div className="mb-3 flex items-center justify-between">
               <label className="text-sm font-medium text-slate-300">
@@ -308,7 +433,11 @@ export default function AddMembershipModal({
                     placeholder={`Feature ${index + 1}`}
                     maxLength={100}
                     disabled={loading}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                    className={`w-full rounded-lg border ${
+                      errors.features
+                        ? "border-red-500"
+                        : "border-slate-700"
+                    } bg-slate-800 px-4 py-3 text-white outline-none focus:border-emerald-500`}
                   />
 
                   {formData.features.length > 1 && (
@@ -324,9 +453,10 @@ export default function AddMembershipModal({
                 </div>
               ))}
             </div>
+
+            {renderError("features")}
           </div>
 
-          {/* Plan Status */}
           <div className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800/60 p-4">
             <div>
               <p className="font-medium text-white">Plan Status</p>
@@ -354,7 +484,6 @@ export default function AddMembershipModal({
             </button>
           </div>
 
-          {/* Footer */}
           <div className="flex flex-col-reverse gap-3 border-t border-slate-800 pt-5 sm:flex-row sm:justify-end">
             <button
               type="button"
