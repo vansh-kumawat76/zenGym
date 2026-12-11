@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { X, UserPlus } from "lucide-react";
 import api from "@/lib/axios";
 import { isAxiosError } from "axios";
-
+import { toast } from "react-toastify";
 type AddMemberModalProps = {
   onClose: () => void;
   onSuccess: () => void;
@@ -399,10 +399,17 @@ export default function AddMemberModal({
         ? await api.put(`/api/members/${member._id}`, payload)
         : await api.post("/api/members", payload);
 
-      if (response.data.success) {
-        onSuccess();
-        onClose();
-      } else {
+       if (response.data.success) {
+  toast.success(
+    member
+      ? "Member updated successfully."
+      : "Member created successfully."
+  );
+
+  onSuccess();
+  onClose();
+}
+        else {
         setError(
           response.data.message ||
             (member

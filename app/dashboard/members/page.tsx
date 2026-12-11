@@ -16,6 +16,7 @@ import { isAxiosError } from "axios";
 import ActionButtons from "@/components/common/ActionButtons";
 import ViewModal from "@/components/common/ViewModal";
 import DeleteConfirmation from "@/components/common/DeleteConfirmation";
+import { toast } from "react-toastify";
 type Member = {
   _id: string;
   userId: {
@@ -83,24 +84,29 @@ export default function MembersPage() {
     }
   }, []);
 
-  const handleDeleteMember = async () => {
+const handleDeleteMember = async () => {
   if (!memberToDelete) return;
 
   try {
     setDeleteLoading(true);
 
-    await api.delete(`/api/members/${memberToDelete._id}`);
+    const response = await api.delete(
+      `/api/members/${memberToDelete._id}`
+    );
 
-    setMemberToDelete(null);
-    await fetchMembers();
+    if (response.data.success) {
+      toast.success("Member deleted successfully.");
+      setMemberToDelete(null);
+      await fetchMembers();
+    }
   } catch (error) {
     if (isAxiosError(error)) {
-      setError(
+      toast.error(
         error.response?.data?.message ||
-        "We couldn't delete this member. Please try again."
+          "We couldn't delete this member. Please try again."
       );
     } else {
-      setError("Something went wrong while deleting the member.");
+      toast.error("Something went wrong while deleting the member.");
     }
   } finally {
     setDeleteLoading(false);
