@@ -2,7 +2,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { X, Plus, Loader2 } from "lucide-react";
+import { isAxiosError } from "axios";
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
 
@@ -38,6 +40,58 @@ interface ProgressModalProps {
   editData?: ProgressRecord | null;
 }
 
+interface ProgressForm {
+  memberId: string;
+  weight: string;
+  height: string;
+  bodyFat: string;
+  chest: string;
+  waist: string;
+  hips: string;
+  arms: string;
+  thighs: string;
+  notes: string;
+  recordedAt: string;
+}
+
+type FormErrors = Partial<Record<keyof ProgressForm, string>>;
+
+const initialForm: ProgressForm = {
+  memberId: "",
+  weight: "",
+  height: "",
+  bodyFat: "",
+  chest: "",
+  waist: "",
+  hips: "",
+  arms: "",
+  thighs: "",
+  notes: "",
+  recordedAt: new Date().toISOString().slice(0, 10),
+};
+
+const numericFields = [
+  "weight",
+  "height",
+  "bodyFat",
+  "chest",
+  "waist",
+  "hips",
+  "arms",
+  "thighs",
+] as const;
+
+const fields = [
+  { name: "weight", label: "Weight (kg)" },
+  { name: "height", label: "Height (cm)" },
+  { name: "bodyFat", label: "Body Fat (%)" },
+  { name: "chest", label: "Chest (cm)" },
+  { name: "waist", label: "Waist (cm)" },
+  { name: "hips", label: "Hips (cm)" },
+  { name: "arms", label: "Arms (cm)" },
+  { name: "thighs", label: "Thighs (cm)" },
+] as const;
+
 export default function ProgressModal({
   isOpen,
   onClose,
@@ -47,43 +101,13 @@ export default function ProgressModal({
   const [members, setMembers] = useState<Member[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const [form, setForm] = useState({
-    memberId: "",
-    weight: "",
-    height: "",
-    bodyFat: "",
-    chest: "",
-    waist: "",
-    hips: "",
-    arms: "",
-    thighs: "",
-    notes: "",
-    recordedAt: new Date().toISOString().slice(0, 10),
-  });
+  const [form, setForm] = useState<ProgressForm>(initialForm);
+  const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
     if (!isOpen) return;
 
-    const fetchMembers = async () => {
-      try {
-        setLoadingMembers(true);
-        const response = await api.get("/api/members");
-        setMembers(response.data.data || []);
-      } catch (error: any) {
-        toast.error(
-          error.response?.data?.message || "Unable to load members."
-        );
-      } finally {
-        setLoadingMembers(false);
-      }
-    };
-
-    fetchMembers();
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
+    setErrors({});
 
     if (editData) {
       setForm({
@@ -99,50 +123,104 @@ export default function ProgressModal({
         notes: editData.notes || "",
         recordedAt: editData.recordedAt
           ? new Date(editData.recordedAt).toISOString().slice(0, 10)
-          : new Date().toISOString().slice(0, 10),
+          : "",
       });
     } else {
       setForm({
-        memberId: "",
-        weight: "",
-        height: "",
-        bodyFat: "",
-        chest: "",
-        waist: "",
-        hips: "",
-        arms: "",
-        thighs: "",
-        notes: "",
+        ...initialForm,
         recordedAt: new Date().toISOString().slice(0, 10),
       });
     }
   }, [isOpen, editData]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const fetchMembers = async () => {
+      try {
+        setLoadingMembers(true);
+
+        const response = await api.get("/api/members");
+
+        if (response.data.success) {
+          setMembers(response.data.data || []);
+        } else {
+          toast.error(response.data.message || "Unable to load members.");
+        }
+      } catch (error) {
+        if (isAxiosError(error)) {
+          toast.error(
+            error.response?.data?.message || "Unable to load members."
+          );
+        } else {
+          toast.error("Something went wrong while loading members.");
+        }
+      } finally {
+        setLoadingMembers(false);
+      }
+    };
+
+    fetchMembers();
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
-  ) => {
-    const { name, value } = e.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+  const validateField = (
+    field: keyof ProgressForm,
+    value: string
+  ): string => {
+    if (field === "memberId") {
+      return !editData && !value ? "Please select a member." : "";
+    }
+
+    if (field === "weight") {
+      if (!value.trim()) return "Weight is required.";
+
+      if (!Number.isFinite(Number(value)) || Number(value) < 1) {
+        return "Weight must be at least 1 kg.";
+      }
+
+      return "";
+    }
+
+    if (field === "recordedAt") {
+      if (value && Number.isNaN(new Date(value).getTime())) {
+        return "Please enter a valid recorded date.";
+      }
+
+      return "";
+    }
+
+    if (numericFields.includes(field as (typeof numericFields)[number])) {
+      if (!value.trim()) return "";
+
+      const numberValue = Number(value);
+
+      if (!Number.isFinite(numberValue)) {
+        return "Please enter a valid number.";
+      }
+
+      if (numberValue < 0) {
+        return "Value cannot be negative.";
+      }
+
+      if (field === "height" && editData && numberValue < 1) {
+        return "Height must be at least 1 cm when updating.";
+      }
+
+      if (field === "bodyFat" && numberValue > 100) {
+        return "Body fat cannot exceed 100%.";
+      }
+    }
+
+    return "";
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const validateForm = (): FormErrors => {
+    const newErrors: FormErrors = {};
 
-    if (!form.memberId) {
-      toast.error("Please select a member.");
-      return;
-    }
-
-    if (!form.weight || Number(form.weight) <= 0) {
-      toast.error("Please enter a valid weight.");
-      return;
-    }
-
-    const numericFields = [
+    const formFields: (keyof ProgressForm)[] = [
+      "memberId",
       "weight",
       "height",
       "bodyFat",
@@ -151,19 +229,87 @@ export default function ProgressModal({
       "hips",
       "arms",
       "thighs",
-    ] as const;
+      "recordedAt",
+    ];
+
+    formFields.forEach((field) => {
+      const error = validateField(field, form[field]);
+
+      if (error) {
+        newErrors[field] = error;
+      }
+    });
+
+    return newErrors;
+  };
+
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const field = e.target.name as keyof ProgressForm;
+    const value = e.target.value;
+
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+
+    if (errors[field]) {
+      setErrors((previous) => ({
+        ...previous,
+        [field]: validateField(field, value),
+      }));
+    }
+  };
+
+  const handleBlur = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const field = e.target.name as keyof ProgressForm;
+
+    setErrors((previous) => ({
+      ...previous,
+      [field]: validateField(field, form[field]),
+    }));
+  };
+
+  const getInputClass = (field: keyof ProgressForm) =>
+    `w-full rounded-lg border ${
+      errors[field] ? "border-red-500" : "border-white/10"
+    } bg-[#0b1220] px-3 py-2.5 text-sm text-white outline-none transition focus:border-emerald-500`;
+
+  const renderError = (field: keyof ProgressForm) =>
+    errors[field] ? (
+      <p className="mt-1.5 text-xs text-red-400">{errors[field]}</p>
+    ) : null;
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const validationErrors = validateForm();
+    setErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
 
     const payload: Record<string, string | number> = {
-      memberId: form.memberId,
-      notes: form.notes,
-      recordedAt: new Date(form.recordedAt).toISOString(),
+      notes: form.notes.trim(),
     };
 
-    for (const field of numericFields) {
+    if (!editData) {
+      payload.memberId = form.memberId;
+    }
+
+    if (form.recordedAt) {
+      payload.recordedAt = new Date(form.recordedAt).toISOString();
+    }
+
+    numericFields.forEach((field) => {
       if (form[field] !== "") {
         payload[field] = Number(form[field]);
       }
-    }
+    });
 
     try {
       setSaving(true);
@@ -178,10 +324,14 @@ export default function ProgressModal({
 
       onSuccess();
       onClose();
-    } catch (error: any) {
-      toast.error(
-        error.response?.data?.message || "Unable to save progress."
-      );
+    } catch (error) {
+      if (isAxiosError(error)) {
+        toast.error(
+          error.response?.data?.message || "Unable to save progress."
+        );
+      } else {
+        toast.error("Something went wrong while saving progress.");
+      }
     } finally {
       setSaving(false);
     }
@@ -189,17 +339,6 @@ export default function ProgressModal({
 
   const inputClass =
     "w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-2.5 text-sm text-white outline-none transition focus:border-emerald-500";
-
-  const fields = [
-    { name: "weight", label: "Weight (kg)", required: true },
-    { name: "height", label: "Height (cm)" },
-    { name: "bodyFat", label: "Body Fat (%)" },
-    { name: "chest", label: "Chest (cm)" },
-    { name: "waist", label: "Waist (cm)" },
-    { name: "hips", label: "Hips (cm)" },
-    { name: "arms", label: "Arms (cm)" },
-    { name: "thighs", label: "Thighs (cm)" },
-  ] as const;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -223,7 +362,11 @@ export default function ProgressModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-5 p-6"
+        >
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-300">
               Select Member *
@@ -233,9 +376,9 @@ export default function ProgressModal({
               name="memberId"
               value={form.memberId}
               onChange={handleChange}
+              onBlur={handleBlur}
               disabled={!!editData || loadingMembers}
-              required
-              className={inputClass}
+              className={getInputClass("memberId")}
             >
               <option value="">
                 {loadingMembers ? "Loading members..." : "Choose a member"}
@@ -250,6 +393,8 @@ export default function ProgressModal({
                 </option>
               ))}
             </select>
+
+            {renderError("memberId")}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -257,7 +402,7 @@ export default function ProgressModal({
               <div key={field.name}>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   {field.label}
-                  {"required" in field && field.required ? " *" : ""}
+                  {field.name === "weight" ? " *" : ""}
                 </label>
 
                 <input
@@ -265,13 +410,20 @@ export default function ProgressModal({
                   name={field.name}
                   value={form[field.name]}
                   onChange={handleChange}
-                  min={field.name === "bodyFat" ? 0 : 0.01}
+                  onBlur={handleBlur}
+                  min={
+                    field.name === "weight" ||
+                    (field.name === "height" && !!editData)
+                      ? 1
+                      : 0
+                  }
                   max={field.name === "bodyFat" ? 100 : undefined}
                   step="any"
-                  required={"required" in field && field.required}
                   placeholder={`Enter ${field.label.toLowerCase()}`}
-                  className={inputClass}
+                  className={getInputClass(field.name)}
                 />
+
+                {renderError(field.name)}
               </div>
             ))}
           </div>
@@ -280,20 +432,24 @@ export default function ProgressModal({
             <label className="mb-2 block text-sm font-medium text-gray-300">
               Recorded Date
             </label>
+
             <input
               type="date"
               name="recordedAt"
               value={form.recordedAt}
               onChange={handleChange}
-              required
-              className={inputClass}
+              onBlur={handleBlur}
+              className={getInputClass("recordedAt")}
             />
+
+            {renderError("recordedAt")}
           </div>
 
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-300">
               Notes
             </label>
+
             <textarea
               name="notes"
               value={form.notes}
@@ -324,7 +480,12 @@ export default function ProgressModal({
               ) : (
                 <Plus size={17} />
               )}
-              {saving ? "Saving..." : editData ? "Update Progress" : "Save Progress"}
+
+              {saving
+                ? "Saving..."
+                : editData
+                  ? "Update Progress"
+                  : "Save Progress"}
             </button>
           </div>
         </form>

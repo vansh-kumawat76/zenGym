@@ -1,13 +1,21 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, TrendingUp, Weight, Activity } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Plus,
+  TrendingUp,
+  Weight,
+  Activity,
+} from "lucide-react";
+import { isAxiosError } from "axios";
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
 import ActionButtons from "@/components/common/ActionButtons";
 import Loading from "@/components/common/Loading";
 import ErrorMessage from "@/components/common/ErrorMessage";
+import ViewModal from "@/components/common/ViewModal";
+import DeleteConfirmation from "@/components/common/DeleteConfirmation";
 import ProgressModal from "./ProgressModal";
 
 interface ProgressRecord {
@@ -35,9 +43,20 @@ export default function ProgressPage() {
   const [records, setRecords] = useState<ProgressRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchProgress = async () => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] =
+    useState<ProgressRecord | null>(null);
+
+  const [viewingRecord, setViewingRecord] =
+    useState<ProgressRecord | null>(null);
+
+  const [recordToDelete, setRecordToDelete] =
+    useState<ProgressRecord | null>(null);
+
+  const [deleting, setDeleting] = useState(false);
+
+  const fetchProgress = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -51,19 +70,23 @@ export default function ProgressPage() {
           response.data.message || "Unable to load progress records."
         );
       }
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to load progress records."
-      );
+    } catch (err) {
+      if (isAxiosError(err)) {
+        setError(
+          err.response?.data?.message ||
+            "Unable to load progress records."
+        );
+      } else {
+        setError("Something went wrong while loading progress records.");
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProgress();
-  }, []);
+  }, [fetchProgress]);
 
   const averageWeight =
     records.length > 0
@@ -73,39 +96,89 @@ export default function ProgressPage() {
         ).toFixed(1)
       : "0";
 
-  const averageBodyFat = (() => {
-    const values = records
-      .map((item) => item.bodyFat)
-      .filter((value): value is number => value !== undefined);
+  const bodyFatRecords = records.filter(
+    (item) => item.bodyFat !== undefined
+  );
 
-    return values.length
+  const averageBodyFat =
+    bodyFatRecords.length > 0
       ? (
-          values.reduce((total, value) => total + value, 0) /
-          values.length
+          bodyFatRecords.reduce(
+            (total, item) => total + (item.bodyFat ?? 0),
+            0
+          ) / bodyFatRecords.length
         ).toFixed(1)
       : "0";
-  })();
 
-  const handleView = (record: ProgressRecord) => {
-    toast.info(
-      `${record.memberId?.userId?.name || "Member"} — ${record.weight} kg`
-    );
+  const handleCreate = () => {
+    setEditingRecord(null);
+    setIsModalOpen(true);
   };
 
-  const handleEdit = () => {
-    toast.info("Edit functionality will be added in the next step.");
+  const handleEdit = (record: ProgressRecord) => {
+    setEditingRecord(record);
+    setIsModalOpen(true);
   };
 
-  const handleDelete = () => {
-    toast.info("Delete functionality will be added in the next step.");
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingRecord(null);
   };
+
+  const handleDelete = async () => {
+    if (!recordToDelete) return;
+
+    try {
+      setDeleting(true);
+
+      const response = await api.delete(
+        `/api/progress/${recordToDelete._id}`
+      );
+
+      if (response.data.success) {
+        toast.success(
+          response.data.message || "Progress record deleted successfully."
+        );
+
+        setRecordToDelete(null);
+        await fetchProgress();
+      } else {
+        toast.error(
+          response.data.message || "Unable to delete progress record."
+        );
+      }
+    } catch (err) {
+      if (isAxiosError(err)) {
+        toast.error(
+          err.response?.data?.message ||
+            "Unable to delete progress record."
+        );
+      } else {
+        toast.error(
+          "Something went wrong while deleting the progress record."
+        );
+      }
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const formatValue = (value?: number, unit = "") =>
+    value !== undefined && value !== null
+      ? `${value}${unit}`
+      : "—";
 
   if (loading) {
     return <Loading />;
   }
 
   if (error) {
-    return <ErrorMessage message={error} onRetry={fetchProgress} />;
+    return (
+      <ErrorMessage
+        message={error}
+        onRetry={fetchProgress}
+      />
+    );
   }
 
   return (
@@ -121,7 +194,7 @@ export default function ProgressPage() {
 
         <button
           type="button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleCreate}
           className="flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 font-semibold text-white transition hover:bg-emerald-600"
         >
           <Plus size={18} />
@@ -210,15 +283,11 @@ export default function ProgressPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      {record.height
-                        ? `${record.height} cm`
-                        : "—"}
+                      {formatValue(record.height, " cm")}
                     </td>
 
                     <td className="px-5 py-4">
-                      {record.bodyFat !== undefined
-                        ? `${record.bodyFat}%`
-                        : "—"}
+                      {formatValue(record.bodyFat, "%")}
                     </td>
 
                     <td className="px-5 py-4 text-gray-400">
@@ -229,9 +298,9 @@ export default function ProgressPage() {
 
                     <td className="px-5 py-4">
                       <ActionButtons
-                        onView={() => handleView(record)}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
+                        onView={() => setViewingRecord(record)}
+                        onEdit={() => handleEdit(record)}
+                        onDelete={() => setRecordToDelete(record)}
                       />
                     </td>
                   </tr>
@@ -242,11 +311,95 @@ export default function ProgressPage() {
         </div>
       </div>
 
-      {/* Add Progress Modal */}
+      {/* Add / Edit Progress Modal */}
       <ProgressModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={handleCloseModal}
         onSuccess={fetchProgress}
+        editData={editingRecord}
+      />
+
+      {/* View Progress Modal */}
+      <ViewModal
+        isOpen={!!viewingRecord}
+        title="Progress Details"
+        onClose={() => setViewingRecord(null)}
+        data={
+          viewingRecord
+            ? [
+                {
+                  label: "Member",
+                  value:
+                    viewingRecord.memberId?.userId?.name ||
+                    "Unknown Member",
+                },
+                {
+                  label: "Email",
+                  value:
+                    viewingRecord.memberId?.userId?.email || "—",
+                },
+                {
+                  label: "Weight",
+                  value: formatValue(viewingRecord.weight, " kg"),
+                },
+                {
+                  label: "Height",
+                  value: formatValue(viewingRecord.height, " cm"),
+                },
+                {
+                  label: "Body Fat",
+                  value: formatValue(viewingRecord.bodyFat, "%"),
+                },
+                {
+                  label: "Chest",
+                  value: formatValue(viewingRecord.chest, " cm"),
+                },
+                {
+                  label: "Waist",
+                  value: formatValue(viewingRecord.waist, " cm"),
+                },
+                {
+                  label: "Hips",
+                  value: formatValue(viewingRecord.hips, " cm"),
+                },
+                {
+                  label: "Arms",
+                  value: formatValue(viewingRecord.arms, " cm"),
+                },
+                {
+                  label: "Thighs",
+                  value: formatValue(viewingRecord.thighs, " cm"),
+                },
+                {
+                  label: "Recorded Date",
+                  value: viewingRecord.recordedAt
+                    ? new Date(
+                        viewingRecord.recordedAt
+                      ).toLocaleDateString("en-IN")
+                    : "—",
+                },
+                {
+                  label: "Notes",
+                  value: viewingRecord.notes || "—",
+                },
+              ]
+            : []
+        }
+      />
+
+      {/* Delete Confirmation */}
+      <DeleteConfirmation
+        isOpen={!!recordToDelete}
+        title="Delete Progress Record"
+        message="Are you sure you want to delete this progress record? This action cannot be undone."
+        itemName={
+          recordToDelete
+            ? `${recordToDelete.memberId?.userId?.name || "Member"} — ${recordToDelete.weight} kg`
+            : ""
+        }
+        loading={deleting}
+        onConfirm={handleDelete}
+        onClose={() => setRecordToDelete(null)}
       />
     </div>
   );
