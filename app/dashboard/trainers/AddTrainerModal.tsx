@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { X, UserPlus } from "lucide-react";
 import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
 import api from "@/lib/axios";
 
 type AddTrainerModalProps = {
@@ -11,14 +12,28 @@ type AddTrainerModalProps = {
   onSuccess: () => void;
 };
 
+type FormData = {
+  name: string;
+  email: string;
+  phone: string;
+  specialization: string;
+  experience: string;
+  salary: string;
+  availability: "Available" | "Unavailable";
+  status: "Active" | "Inactive";
+};
+
+type FormErrors = Partial<Record<keyof FormData, string>>;
+
 export default function AddTrainerModal({
   onClose,
   onSuccess,
 }: AddTrainerModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     name: "",
     email: "",
     phone: "",
@@ -29,33 +44,121 @@ export default function AddTrainerModal({
     status: "Active",
   });
 
+  const validateField = (name: keyof FormData, value: string) => {
+    const trimmed = value.trim();
+
+    switch (name) {
+      case "name":
+        if (!trimmed) return "Full name is required.";
+        if (trimmed.length < 2) return "Name must be at least 2 characters.";
+        break;
+
+      case "email":
+        if (!trimmed) return "Email is required.";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+          return "Enter a valid email address.";
+        }
+        break;
+
+      case "phone":
+        if (!trimmed) return "Phone number is required.";
+        if (!/^[6-9]\d{9}$/.test(trimmed)) {
+          return "Enter a valid 10-digit Indian mobile number.";
+        }
+        break;
+
+      case "specialization":
+        if (!trimmed) return "Specialization is required.";
+        if (trimmed.length < 2) {
+          return "Specialization must be at least 2 characters.";
+        }
+        break;
+
+      case "experience":
+        if (!trimmed) return "Experience is required.";
+        if (!Number.isFinite(Number(value)) || Number(value) < 0) {
+          return "Experience must be a non-negative number.";
+        }
+        break;
+
+      case "salary":
+        if (
+          trimmed &&
+          (!Number.isFinite(Number(value)) || Number(value) < 0)
+        ) {
+          return "Salary must be a non-negative number.";
+        }
+        break;
+    }
+
+    return "";
+  };
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+    const field = name as keyof FormData;
 
-    setFormData((prev) => ({
+    if (field === "phone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
+
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setError("");
+
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [field]: validateField(field, value),
+      }));
+    }
+  };
+
+  const handleBlur = (
+    e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const field = e.target.name as keyof FormData;
+
+    setFieldErrors((prev) => ({
       ...prev,
-      [name]: value,
+      [field]: validateField(field, formData[field]),
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
+
+    const errors: FormErrors = {};
+
+    (Object.keys(formData) as (keyof FormData)[]).forEach((field) => {
+      const message = validateField(field, formData[field]);
+      if (message) errors[field] = message;
+    });
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) return;
 
     try {
       setSubmitting(true);
-      setError("");
 
       const payload = {
         ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone,
+        specialization: formData.specialization.trim(),
         experience: Number(formData.experience),
-        salary: Number(formData.salary),
+        salary: formData.salary.trim() ? Number(formData.salary) : 0,
       };
 
       const response = await api.post("/api/trainers", payload);
 
       if (response.data.success) {
+        toast.success("Trainer created successfully.");
         onSuccess();
         onClose();
       } else {
@@ -75,10 +178,19 @@ export default function AddTrainerModal({
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-emerald-500";
+  const inputClass = (field: keyof FormData) =>
+    `w-full rounded-lg border ${
+      fieldErrors[field]
+        ? "border-red-500 focus:border-red-500"
+        : "border-slate-700 focus:border-emerald-500"
+    } bg-slate-800 px-4 py-3 text-white outline-none transition`;
 
   const labelClass = "mb-2 block text-sm font-medium text-slate-300";
+
+  const renderFieldError = (field: keyof FormData) =>
+    fieldErrors[field] ? (
+      <p className="mt-1.5 text-xs text-red-400">{fieldErrors[field]}</p>
+    ) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -108,7 +220,7 @@ export default function AddTrainerModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <div>
             <h3 className="mb-4 text-lg font-semibold text-white">
               Trainer Details
@@ -121,23 +233,25 @@ export default function AddTrainerModal({
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  className={inputClass}
+                  onBlur={handleBlur}
+                  className={inputClass("name")}
                   placeholder="Enter trainer name"
-                  required
                 />
+                {renderFieldError("name")}
               </div>
 
               <div>
                 <label className={labelClass}>Email *</label>
                 <input
-                  type="email"
+                  type="text"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className={inputClass}
+                  onBlur={handleBlur}
+                  className={inputClass("email")}
                   placeholder="Enter email"
-                  required
                 />
+                {renderFieldError("email")}
               </div>
 
               <div>
@@ -147,10 +261,13 @@ export default function AddTrainerModal({
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  className={inputClass}
+                  onBlur={handleBlur}
+                  className={inputClass("phone")}
                   placeholder="Enter phone number"
-                  required
+                  maxLength={10}
+                  inputMode="numeric"
                 />
+                {renderFieldError("phone")}
               </div>
 
               <div>
@@ -159,10 +276,11 @@ export default function AddTrainerModal({
                   name="specialization"
                   value={formData.specialization}
                   onChange={handleChange}
-                  className={inputClass}
+                  onBlur={handleBlur}
+                  className={inputClass("specialization")}
                   placeholder="e.g. Strength Training"
-                  required
                 />
+                {renderFieldError("specialization")}
               </div>
 
               <div>
@@ -172,10 +290,11 @@ export default function AddTrainerModal({
                   name="experience"
                   value={formData.experience}
                   onChange={handleChange}
-                  className={inputClass}
+                  onBlur={handleBlur}
+                  className={inputClass("experience")}
                   min="0"
-                  required
                 />
+                {renderFieldError("experience")}
               </div>
 
               <div>
@@ -185,9 +304,11 @@ export default function AddTrainerModal({
                   name="salary"
                   value={formData.salary}
                   onChange={handleChange}
-                  className={inputClass}
+                  onBlur={handleBlur}
+                  className={inputClass("salary")}
                   min="0"
                 />
+                {renderFieldError("salary")}
               </div>
 
               <div>
@@ -196,7 +317,7 @@ export default function AddTrainerModal({
                   name="availability"
                   value={formData.availability}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={inputClass("availability")}
                 >
                   <option value="Available">Available</option>
                   <option value="Unavailable">Unavailable</option>
@@ -209,7 +330,7 @@ export default function AddTrainerModal({
                   name="status"
                   value={formData.status}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={inputClass("status")}
                 >
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>

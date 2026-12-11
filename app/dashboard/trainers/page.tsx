@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,7 +9,7 @@ import {
   Trash2,
   Loader2,
   Users,
-  Eye
+  Eye,
 } from "lucide-react";
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
@@ -19,6 +18,7 @@ import EditTrainerModal from "./EditTrainerModal";
 import DeleteConfirmation from "@/components/common/DeleteConfirmation";
 import ViewModal from "@/components/common/ViewModal";
 import ActionButtons from "@/components/common/ActionButtons";
+import { isAxiosError } from "axios";
 interface Trainer {
   _id: string;
   name: string;
@@ -38,8 +38,8 @@ export default function TrainersPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedTrainer, setSelectedTrainer] = useState<Trainer | null>(null);
   const [trainerToDelete, setTrainerToDelete] = useState<Trainer | null>(null);
-const [deleting, setDeleting] = useState(false);
-const [viewingTrainer, setViewingTrainer] = useState<Trainer | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [viewingTrainer, setViewingTrainer] = useState<Trainer | null>(null);
   const fetchTrainers = async () => {
     try {
       setLoading(true);
@@ -55,6 +55,7 @@ const [viewingTrainer, setViewingTrainer] = useState<Trainer | null>(null);
     }
   };
 
+ 
 const handleDeleteTrainer = async () => {
   if (!trainerToDelete) return;
 
@@ -68,17 +69,26 @@ const handleDeleteTrainer = async () => {
     if (response.data.success) {
       toast.success("Trainer deleted successfully.");
       setTrainerToDelete(null);
-      fetchTrainers();
+      await fetchTrainers();
     } else {
-      toast.error(response.data.message || "Unable to delete trainer.");
+      toast.error(
+        response.data.message || "Unable to delete trainer."
+      );
     }
   } catch (error) {
-    console.error("Delete trainer error:", error);
-    toast.error("Unable to delete trainer.");
+    if (isAxiosError(error)) {
+      toast.error(
+        error.response?.data?.message ||
+          "Unable to delete trainer. Please try again."
+      );
+    } else {
+      toast.error("Something went wrong while deleting the trainer.");
+    }
   } finally {
     setDeleting(false);
   }
 };
+
 
   useEffect(() => {
     fetchTrainers();
@@ -87,7 +97,7 @@ const handleDeleteTrainer = async () => {
   const filteredTrainers = trainers.filter((trainer) =>
     `${trainer.name} ${trainer.email} ${trainer.specialization}`
       .toLowerCase()
-      .includes(search.toLowerCase())
+      .includes(search.toLowerCase()),
   );
 
   return (
@@ -95,19 +105,17 @@ const handleDeleteTrainer = async () => {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Trainers</h1>
-          <p className="mt-2 text-slate-400">
-            Manage your gym trainers.
-          </p>
+          <p className="mt-2 text-slate-400">Manage your gym trainers.</p>
         </div>
 
-       <button
-  type="button"
-  onClick={() => setShowAddModal(true)}
-  className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 font-medium hover:bg-emerald-600"
->
-  <UserPlus size={20} />
-  Add Trainer
-</button>
+        <button
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 font-medium hover:bg-emerald-600"
+        >
+          <UserPlus size={20} />
+          Add Trainer
+        </button>
       </div>
 
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
@@ -187,31 +195,35 @@ const handleDeleteTrainer = async () => {
                     </td>
 
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-3 py-1 text-xs ${
-                        trainer.availability === "Available"
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : "bg-amber-500/10 text-amber-400"
-                      }`}>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs ${
+                          trainer.availability === "Available"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-amber-500/10 text-amber-400"
+                        }`}
+                      >
                         {trainer.availability}
                       </span>
                     </td>
 
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-3 py-1 text-xs ${
-                        trainer.status === "Active"
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : "bg-red-500/10 text-red-400"
-                      }`}>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs ${
+                          trainer.status === "Active"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-red-500/10 text-red-400"
+                        }`}
+                      >
                         {trainer.status}
                       </span>
                     </td>
 
                     <td className="px-4 py-4">
- <ActionButtons
-  onView={() => setViewingTrainer(trainer)}
-  onEdit={() => setSelectedTrainer(trainer)}
-  onDelete={() => setTrainerToDelete(trainer)}
-/>
+                      <ActionButtons
+                        onView={() => setViewingTrainer(trainer)}
+                        onEdit={() => setSelectedTrainer(trainer)}
+                        onDelete={() => setTrainerToDelete(trainer)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -221,49 +233,54 @@ const handleDeleteTrainer = async () => {
         )}
       </div>
       {showAddModal && (
-  <AddTrainerModal
-    onClose={() => setShowAddModal(false)}
-    onSuccess={fetchTrainers}
-  />
+        <AddTrainerModal
+          onClose={() => setShowAddModal(false)}
+          onSuccess={fetchTrainers}
+        />
+      )}
+      {selectedTrainer && (
+        <EditTrainerModal
+          trainer={selectedTrainer}
+          onClose={() => setSelectedTrainer(null)}
+          onSuccess={fetchTrainers}
+        />
+      )}
 
-)}
-{selectedTrainer && (
-  <EditTrainerModal
-    trainer={selectedTrainer}
-    onClose={() => setSelectedTrainer(null)}
-    onSuccess={fetchTrainers}
-  />
-)}
+      <ViewModal
+        isOpen={!!viewingTrainer}
+        title="Trainer Details"
+        onClose={() => setViewingTrainer(null)}
+        data={
+          viewingTrainer
+            ? [
+                { label: "Name", value: viewingTrainer.name },
+                { label: "Email", value: viewingTrainer.email },
+                { label: "Phone", value: viewingTrainer.phone },
+                {
+                  label: "Specialization",
+                  value: viewingTrainer.specialization,
+                },
+                {
+                  label: "Experience",
+                  value: `${viewingTrainer.experience} years`,
+                },
+                { label: "Salary", value: `₹${viewingTrainer.salary}` },
+                { label: "Availability", value: viewingTrainer.availability },
+                { label: "Status", value: viewingTrainer.status },
+              ]
+            : []
+        }
+      />
 
-<ViewModal
-  isOpen={!!viewingTrainer}
-  title="Trainer Details"
-  onClose={() => setViewingTrainer(null)}
-  data={
-    viewingTrainer
-      ? [
-          { label: "Name", value: viewingTrainer.name },
-          { label: "Email", value: viewingTrainer.email },
-          { label: "Phone", value: viewingTrainer.phone },
-          { label: "Specialization", value: viewingTrainer.specialization },
-          { label: "Experience", value: `${viewingTrainer.experience} years` },
-          { label: "Salary", value: `₹${viewingTrainer.salary}` },
-          { label: "Availability", value: viewingTrainer.availability },
-          { label: "Status", value: viewingTrainer.status },
-        ]
-      : []
-  }
-/>
-
-<DeleteConfirmation
-  isOpen={!!trainerToDelete}
-  title="Delete Trainer"
-  message="Are you sure you want to delete this trainer? This action cannot be undone."
-  itemName={trainerToDelete?.name}
-  loading={deleting}
-  onConfirm={handleDeleteTrainer}
-  onClose={() => setTrainerToDelete(null)}
-/>
+      <DeleteConfirmation
+        isOpen={!!trainerToDelete}
+        title="Delete Trainer"
+        message="Are you sure you want to delete this trainer? This action cannot be undone."
+        itemName={trainerToDelete?.name}
+        loading={deleting}
+        onConfirm={handleDeleteTrainer}
+        onClose={() => setTrainerToDelete(null)}
+      />
     </div>
   );
 }

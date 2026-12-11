@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { X, Pencil } from "lucide-react";
 import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
 import api from "@/lib/axios";
 
 interface Trainer {
@@ -24,6 +25,19 @@ interface EditTrainerModalProps {
   onSuccess: () => void;
 }
 
+type FormData = {
+  name: string;
+  email: string;
+  phone: string;
+  specialization: string;
+  experience: string;
+  salary: string;
+  availability: "Available" | "Unavailable";
+  status: "Active" | "Inactive";
+};
+
+type FormErrors = Partial<Record<keyof FormData, string>>;
+
 export default function EditTrainerModal({
   trainer,
   onClose,
@@ -31,8 +45,9 @@ export default function EditTrainerModal({
 }: EditTrainerModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     name: trainer.name,
     email: trainer.email,
     phone: trainer.phone,
@@ -43,28 +58,115 @@ export default function EditTrainerModal({
     status: trainer.status,
   });
 
+  const validateField = (name: keyof FormData, value: string) => {
+    const trimmed = value.trim();
+
+    switch (name) {
+      case "name":
+        if (!trimmed) return "Full name is required.";
+        if (trimmed.length < 2) return "Name must be at least 2 characters.";
+        break;
+
+      case "email":
+        if (!trimmed) return "Email is required.";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+          return "Enter a valid email address.";
+        }
+        break;
+
+      case "phone":
+        if (!trimmed) return "Phone number is required.";
+        if (!/^[6-9]\d{9}$/.test(trimmed)) {
+          return "Enter a valid 10-digit Indian mobile number.";
+        }
+        break;
+
+      case "specialization":
+        if (!trimmed) return "Specialization is required.";
+        if (trimmed.length < 2) {
+          return "Specialization must be at least 2 characters.";
+        }
+        break;
+
+      case "experience":
+        if (!trimmed) return "Experience is required.";
+        if (!Number.isFinite(Number(value)) || Number(value) < 0) {
+          return "Experience must be a non-negative number.";
+        }
+        break;
+
+      case "salary":
+        if (
+          trimmed &&
+          (!Number.isFinite(Number(value)) || Number(value) < 0)
+        ) {
+          return "Salary must be a non-negative number.";
+        }
+        break;
+    }
+
+    return "";
+  };
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+    const field = name as keyof FormData;
 
-    setFormData((prev) => ({
+    if (field === "phone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
+
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setError("");
+
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        [field]: validateField(field, value),
+      }));
+    }
+  };
+
+  const handleBlur = (
+    e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const field = e.target.name as keyof FormData;
+
+    setFieldErrors((prev) => ({
       ...prev,
-      [name]: value,
+      [field]: validateField(field, formData[field]),
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
+
+    const errors: FormErrors = {};
+
+    (Object.keys(formData) as (keyof FormData)[]).forEach((field) => {
+      const message = validateField(field, formData[field]);
+      if (message) errors[field] = message;
+    });
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) return;
 
     try {
       setSubmitting(true);
-      setError("");
 
       const payload = {
         ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone,
+        specialization: formData.specialization.trim(),
         experience: Number(formData.experience),
-        salary: Number(formData.salary),
+        salary: formData.salary.trim() ? Number(formData.salary) : 0,
       };
 
       const response = await api.put(
@@ -73,6 +175,7 @@ export default function EditTrainerModal({
       );
 
       if (response.data.success) {
+        toast.success("Trainer updated successfully.");
         onSuccess();
         onClose();
       } else {
@@ -92,10 +195,19 @@ export default function EditTrainerModal({
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-emerald-500";
+  const inputClass = (field: keyof FormData) =>
+    `w-full rounded-lg border ${
+      fieldErrors[field]
+        ? "border-red-500 focus:border-red-500"
+        : "border-slate-700 focus:border-emerald-500"
+    } bg-slate-800 px-4 py-3 text-white outline-none transition`;
 
   const labelClass = "mb-2 block text-sm font-medium text-slate-300";
+
+  const renderFieldError = (field: keyof FormData) =>
+    fieldErrors[field] ? (
+      <p className="mt-1.5 text-xs text-red-400">{fieldErrors[field]}</p>
+    ) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -105,112 +217,61 @@ export default function EditTrainerModal({
             <div className="rounded-lg bg-blue-500/10 p-3">
               <Pencil className="text-blue-400" size={24} />
             </div>
-
             <div>
-              <h2 className="text-xl font-semibold text-white">
-                Edit Trainer
-              </h2>
-              <p className="text-sm text-slate-400">
-                Update trainer information.
-              </p>
+              <h2 className="text-xl font-semibold text-white">Edit Trainer</h2>
+              <p className="text-sm text-slate-400">Update trainer information.</p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-          >
+          <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <div>
-            <h3 className="mb-4 text-lg font-semibold text-white">
-              Trainer Details
-            </h3>
+            <h3 className="mb-4 text-lg font-semibold text-white">Trainer Details</h3>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
                 <label className={labelClass}>Full Name *</label>
-                <input
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className={inputClass}
-                  required
-                />
+                <input name="name" value={formData.name} onChange={handleChange} onBlur={handleBlur} className={inputClass("name")} />
+                {renderFieldError("name")}
               </div>
 
               <div>
                 <label className={labelClass}>Email *</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className={inputClass}
-                  required
-                />
+                <input type="text" name="email" value={formData.email} onChange={handleChange} onBlur={handleBlur} className={inputClass("email")} />
+                {renderFieldError("email")}
               </div>
 
               <div>
                 <label className={labelClass}>Phone *</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className={inputClass}
-                  required
-                />
+                <input type="tel" name="phone" value={formData.phone} onChange={handleChange} onBlur={handleBlur} className={inputClass("phone")} maxLength={10} inputMode="numeric" />
+                {renderFieldError("phone")}
               </div>
 
               <div>
                 <label className={labelClass}>Specialization *</label>
-                <input
-                  name="specialization"
-                  value={formData.specialization}
-                  onChange={handleChange}
-                  className={inputClass}
-                  required
-                />
+                <input name="specialization" value={formData.specialization} onChange={handleChange} onBlur={handleBlur} className={inputClass("specialization")} />
+                {renderFieldError("specialization")}
               </div>
 
               <div>
                 <label className={labelClass}>Experience (Years) *</label>
-                <input
-                  type="number"
-                  name="experience"
-                  value={formData.experience}
-                  onChange={handleChange}
-                  className={inputClass}
-                  min="0"
-                  required
-                />
+                <input type="number" name="experience" value={formData.experience} onChange={handleChange} onBlur={handleBlur} className={inputClass("experience")} min="0" />
+                {renderFieldError("experience")}
               </div>
 
               <div>
                 <label className={labelClass}>Monthly Salary (₹)</label>
-                <input
-                  type="number"
-                  name="salary"
-                  value={formData.salary}
-                  onChange={handleChange}
-                  className={inputClass}
-                  min="0"
-                />
+                <input type="number" name="salary" value={formData.salary} onChange={handleChange} onBlur={handleBlur} className={inputClass("salary")} min="0" />
+                {renderFieldError("salary")}
               </div>
 
               <div>
                 <label className={labelClass}>Availability</label>
-                <select
-                  name="availability"
-                  value={formData.availability}
-                  onChange={handleChange}
-                  className={inputClass}
-                >
+                <select name="availability" value={formData.availability} onChange={handleChange} className={inputClass("availability")}>
                   <option value="Available">Available</option>
                   <option value="Unavailable">Unavailable</option>
                 </select>
@@ -218,12 +279,7 @@ export default function EditTrainerModal({
 
               <div>
                 <label className={labelClass}>Status</label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className={inputClass}
-                >
+                <select name="status" value={formData.status} onChange={handleChange} className={inputClass("status")}>
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                 </select>
@@ -238,19 +294,11 @@ export default function EditTrainerModal({
           )}
 
           <div className="flex justify-end gap-3 border-t border-slate-800 pt-5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-700"
-            >
+            <button type="button" onClick={onClose} className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-700">
               Cancel
             </button>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="submit" disabled={submitting} className="flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60">
               <Pencil size={18} />
               {submitting ? "Updating..." : "Update Trainer"}
             </button>
