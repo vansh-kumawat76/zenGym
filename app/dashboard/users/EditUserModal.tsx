@@ -1,12 +1,14 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
-import { X, UserRoundPen } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { UserRoundPen } from "lucide-react";
 import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
 import api from "@/lib/axios";
 import Loading from "@/components/common/Loading";
 import ErrorMessage from "@/components/common/ErrorMessage";
+import AddEditModal from "@/components/common/AddEditModal";
 
 type User = {
   _id: string;
@@ -33,39 +35,39 @@ export default function EditUserModal({
   });
 
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+
+  const fetchUser = useCallback(async () => {
+    try {
+      setLoading(true);
+      setFetchError("");
+
+      const response = await api.get(`/api/users/${userId}`);
+      const user: User = response.data.data;
+
+      setFormData({
+        name: user.name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+      });
+    } catch (error) {
+      if (isAxiosError(error)) {
+        setFetchError(
+          error.response?.data?.message ||
+            "Unable to load user details."
+        );
+      } else {
+        setFetchError("An unexpected error occurred.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
 
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await api.get(`/api/users/${userId}`);
-        const user: User = response.data.data;
-
-        setFormData({
-          name: user.name || "",
-          email: user.email || "",
-          phone: user.phone || "",
-        });
-      } catch (error) {
-        if (isAxiosError(error)) {
-          setError(
-            error.response?.data?.message ||
-              "Unable to load user details."
-          );
-        } else {
-          setError("An unexpected error occurred.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchUser();
-  }, [userId]);
+  }, [fetchUser]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement>
@@ -74,7 +76,10 @@ export default function EditUserModal({
 
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]:
+        name === "phone"
+          ? value.replace(/\D/g, "").slice(0, 10)
+          : value,
     }));
   };
 
@@ -83,145 +88,141 @@ export default function EditUserModal({
   ) => {
     e.preventDefault();
 
+    const name = formData.name.trim();
+    const email = formData.email.trim().toLowerCase();
+    const phone = formData.phone.trim();
+
+    if (!name) {
+      toast.error("Please enter the user's name.");
+      return;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      toast.error("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
     try {
       setSubmitting(true);
-      setError("");
 
-      const response = await api.put(
-        `/api/users/${userId}`,
-        formData
-      );
+      const response = await api.put(`/api/users/${userId}`, {
+        name,
+        email,
+        phone,
+      });
 
       if (response.data.success) {
+        toast.success(
+          response.data.message || "User updated successfully."
+        );
         onSuccess();
         onClose();
       } else {
-        setError(
-          response.data.message || "Unable to update user."
-        );
+        toast.error(response.data.message || "Unable to update user.");
       }
     } catch (error) {
       if (isAxiosError(error)) {
-        setError(
+        toast.error(
           error.response?.data?.message ||
             "Unable to update user. Please try again."
         );
       } else {
-        setError("An unexpected error occurred.");
+        toast.error("An unexpected error occurred.");
       }
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-500/10 p-3">
-              <UserRoundPen
-                size={22}
-                className="text-emerald-400"
-              />
-            </div>
+  if (loading) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70">
+        <Loading />
+      </div>
+    );
+  }
 
-            <div>
-              <h2 className="text-xl font-semibold text-white">
-                Edit User
-              </h2>
-              <p className="text-sm text-slate-400">
-                Update user information.
-              </p>
-            </div>
-          </div>
-
+  if (fetchError) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5">
+          <ErrorMessage
+            message={fetchError}
+            onRetry={fetchUser}
+          />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="mt-4 rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300"
           >
-            <X size={20} />
+            Close
           </button>
         </div>
-
-        {loading ? (
-          <Loading />
-        ) : error && !formData.name ? (
-          <ErrorMessage message={error} />
-        ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-3 p-5"
-          >
-            {error && (
-              <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <label className="mb-2 block text-sm text-slate-300">
-                Full Name
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm text-slate-300">
-                Email Address
-              </label>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm text-slate-300">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 border-t border-slate-800 pt-5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-slate-700 px-5 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <UserRoundPen size={17} />
-                {submitting ? "Updating..." : "Update User"}
-              </button>
-            </div>
-          </form>
-        )}
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <AddEditModal
+      isOpen={true}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      title="Edit User"
+      description="Update user information."
+      icon={<UserRoundPen size={22} />}
+      submitting={submitting}
+      submitText="Update User"
+      submittingText="Updating..."
+      maxWidth="max-w-md"
+    >
+      <div>
+        <label className="mb-2 block text-sm text-slate-300">
+          Full Name
+        </label>
+        <input
+          type="text"
+          name="name"
+          value={formData.name}
+          onChange={handleChange}
+          placeholder="Enter full name"
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-sm text-slate-300">
+          Email Address
+        </label>
+        <input
+          type="text"
+          inputMode="email"
+          name="email"
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="Enter email address"
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-sm text-slate-300">
+          Phone Number
+        </label>
+        <input
+          type="tel"
+          name="phone"
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="10-digit mobile number"
+          maxLength={10}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+        />
+      </div>
+    </AddEditModal>
   );
 }

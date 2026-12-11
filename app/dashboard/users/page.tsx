@@ -6,9 +6,6 @@ import {
   Users,
   UserPlus,
   Search,
-  Pencil,
-  Trash2,
-  Eye,
 } from "lucide-react";
 
 import api from "@/lib/axios";
@@ -19,7 +16,7 @@ import ViewModal from "@/components/common/ViewModal";
 import AddUserModal from "./AddUserModal";
 import EditUserModal from "./EditUserModal";
 import DeleteUserModal from "./DeleteUserModal";
-
+import ActionButtons from "@/components/common/ActionButtons";
 type User = {
   _id: string;
   name: string;
@@ -166,35 +163,14 @@ export default function UsersPage() {
                         {user.role}
                       </span>
                     </td>
-
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setViewUser(user)}
-                          className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-sky-400 hover:bg-sky-500/10"
-                        >
-                          <Eye size={15} />
-                          View
-                        </button>
-
-                        <button
-                          onClick={() => setSelectedUserId(user._id)}
-                          className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-emerald-400 hover:bg-emerald-500/10"
-                        >
-                          <Pencil size={15} />
-                          Edit
-                        </button>
-
-                        <button
-                          onClick={() => setDeleteUser(user)}
-                          className="flex items-center gap-2 rounded-lg border border-red-500/30 px-3 py-2 text-sm text-red-400 hover:bg-red-500/10"
-                        >
-                          <Trash2 size={15} />
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+<td className="px-4 py-4">
+  <ActionButtons
+    onView={() => setViewUser(user)}
+    onEdit={() => setSelectedUserId(user._id)}
+    onDelete={() => setDeleteUser(user)}
+  />
+</td>
+                        </tr>
                 ))}
               </tbody>
             </table>

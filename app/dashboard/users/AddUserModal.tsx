@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { X, UserPlus } from "lucide-react";
 import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
 import api from "@/lib/axios";
 
 type AddUserModalProps = {
@@ -24,12 +25,22 @@ export default function AddUserModal({
   });
 
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
+
+    if (name === "phone") {
+      const phoneNumber = value.replace(/\D/g, "").slice(0, 10);
+
+      setFormData((prev) => ({
+        ...prev,
+        phone: phoneNumber,
+      }));
+
+      return;
+    }
 
     setFormData((prev) => ({
       ...prev,
@@ -40,26 +51,79 @@ export default function AddUserModal({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    const name = formData.name.trim();
+    const email = formData.email.trim().toLowerCase();
+    const phone = formData.phone.trim();
+    const password = formData.password;
+
+    // Custom validation
+    if (!name) {
+      toast.error("Please enter the user's full name.");
+      return;
+    }
+
+    if (!email) {
+      toast.error("Please enter an email address.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    if (!phone) {
+      toast.error("Please enter a phone number.");
+      return;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      toast.error("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    if (!password) {
+      toast.error("Please enter a password.");
+      return;
+    }
+
+    if (password.length < 8) {
+      toast.error("Password must contain at least 8 characters.");
+      return;
+    }
+
     try {
       setSubmitting(true);
-      setError("");
 
-      const response = await api.post("/api/users", formData);
+      const response = await api.post("/api/users", {
+        ...formData,
+        name,
+        email,
+        phone,
+      });
 
       if (response.data.success) {
+        toast.success(
+          response.data.message || "User created successfully."
+        );
+
         onSuccess();
         onClose();
       } else {
-        setError(response.data.message || "Unable to create user.");
+        toast.error(
+          response.data.message || "Unable to create user."
+        );
       }
     } catch (error) {
       if (isAxiosError(error)) {
-        setError(
+        toast.error(
           error.response?.data?.message ||
             "Unable to create user. Please try again."
         );
       } else {
-        setError("An unexpected error occurred.");
+        toast.error("An unexpected error occurred.");
       }
     } finally {
       setSubmitting(false);
@@ -93,13 +157,7 @@ export default function AddUserModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3 p-5">
-          {error && (
-            <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
-              {error}
-            </div>
-          )}
-
+        <form onSubmit={handleSubmit} noValidate className="space-y-3 p-5">
           <div>
             <label className="mb-2 block text-sm text-slate-300">
               Full Name
@@ -110,7 +168,6 @@ export default function AddUserModal({
               value={formData.name}
               onChange={handleChange}
               placeholder="Enter full name"
-              required
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
             />
           </div>
@@ -125,7 +182,6 @@ export default function AddUserModal({
               value={formData.email}
               onChange={handleChange}
               placeholder="Enter email address"
-              required
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
             />
           </div>
@@ -139,7 +195,9 @@ export default function AddUserModal({
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="Enter phone number"
+              placeholder="Enter 10-digit mobile number"
+              maxLength={10}
+              inputMode="numeric"
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
             />
           </div>
@@ -154,7 +212,6 @@ export default function AddUserModal({
               value={formData.password}
               onChange={handleChange}
               placeholder="Enter password"
-              required
               minLength={8}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
             />
