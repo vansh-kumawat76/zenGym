@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { X, CalendarCheck } from "lucide-react";
 import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
 import api from "@/lib/axios";
 
 type AddAttendanceModalProps = {
@@ -17,6 +18,14 @@ type Member = {
     name: string;
     email: string;
   } | null;
+};
+
+type FormErrors = {
+  memberId?: string;
+  date?: string;
+  checkIn?: string;
+  checkOut?: string;
+  status?: string;
 };
 
 const getTodayDate = () => {
@@ -54,6 +63,8 @@ export default function AddAttendanceModal({
     checkOut: "",
     status: "present",
   });
+
+  const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
     let isMounted = true;
@@ -93,14 +104,128 @@ export default function AddAttendanceModal({
     };
   }, []);
 
+  const validateField = (
+    field: keyof FormErrors,
+    value: string,
+    data = formData
+  ): string => {
+    switch (field) {
+      case "memberId":
+        if (!value) return "Please select a member.";
+        break;
+
+      case "date":
+        if (!value) return "Attendance date is required.";
+
+        if (
+          Number.isNaN(new Date(`${value}T00:00:00`).getTime())
+        ) {
+          return "Please enter a valid date.";
+        }
+
+        if (value > getTodayDate()) {
+          return "Future attendance dates are not allowed.";
+        }
+        break;
+
+      case "checkIn":
+        if (value && data.checkOut && value >= data.checkOut) {
+          return "Check-in time must be before check-out time.";
+        }
+        break;
+
+      case "checkOut":
+        if (value && !data.checkIn) {
+          return "Check-in time is required when check-out is provided.";
+        }
+
+        if (value && data.checkIn && value <= data.checkIn) {
+          return "Check-out time must be after check-in time.";
+        }
+        break;
+
+      case "status":
+        if (!["present", "absent", "late"].includes(value)) {
+          return "Please select a valid attendance status.";
+        }
+        break;
+    }
+
+    return "";
+  };
+
+  const validateForm = () => {
+    const newErrors: FormErrors = {};
+
+    (
+      ["memberId", "date", "checkIn", "checkOut", "status"] as const
+    ).forEach((field) => {
+      const message = validateField(field, formData[field]);
+
+      if (message) {
+        newErrors[field] = message;
+      }
+    });
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
+    const field = name as keyof FormErrors;
 
-    setFormData((prev) => ({
-      ...prev,
+    const updatedData = {
+      ...formData,
       [name]: value,
+    };
+
+    setFormData(updatedData);
+
+    setErrors((prev) => {
+      const updatedErrors = { ...prev };
+
+      if (field in prev) {
+        updatedErrors[field] = validateField(
+          field,
+          value,
+          updatedData
+        );
+      }
+
+      if (name === "checkIn" && prev.checkOut) {
+        updatedErrors.checkOut = validateField(
+          "checkOut",
+          updatedData.checkOut,
+          updatedData
+        );
+      }
+
+      if (name === "checkOut" && prev.checkIn) {
+        updatedErrors.checkIn = validateField(
+          "checkIn",
+          updatedData.checkIn,
+          updatedData
+        );
+      }
+
+      return updatedErrors;
+    });
+
+    setError("");
+  };
+
+  const handleBlur = (
+    e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const field = e.target.name as keyof FormErrors;
+
+    setErrors((prev) => ({
+      ...prev,
+      [field]: validateField(field, formData[field]),
     }));
   };
 
@@ -108,6 +233,8 @@ export default function AddAttendanceModal({
     e: React.FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
+
+    if (!validateForm()) return;
 
     try {
       setSubmitting(true);
@@ -117,10 +244,14 @@ export default function AddAttendanceModal({
         memberId: formData.memberId,
         date: formData.date,
         checkIn: formData.checkIn
-          ? new Date(`${formData.date}T${formData.checkIn}:00`).toISOString()
+          ? new Date(
+              `${formData.date}T${formData.checkIn}:00`
+            ).toISOString()
           : null,
         checkOut: formData.checkOut
-          ? new Date(`${formData.date}T${formData.checkOut}:00`).toISOString()
+          ? new Date(
+              `${formData.date}T${formData.checkOut}:00`
+            ).toISOString()
           : null,
         status: formData.status,
       };
@@ -128,32 +259,48 @@ export default function AddAttendanceModal({
       const response = await api.post("/api/attendance", payload);
 
       if (response.data.success) {
+        toast.success("Attendance marked successfully.");
         onSuccess();
         onClose();
       } else {
-        setError(
-          response.data.message || "Unable to mark attendance."
-        );
+        const message =
+          response.data.message || "Unable to mark attendance.";
+
+        setError(message);
+        toast.error(message);
       }
     } catch (error) {
+      let message = "Something went wrong. Please try again.";
+
       if (isAxiosError(error)) {
-        setError(
+        message =
           error.response?.data?.message ||
-            "Unable to mark attendance. Please try again."
-        );
-      } else {
-        setError("Something went wrong. Please try again.");
+          "Unable to mark attendance. Please try again.";
       }
+
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-60";
+  const inputClass = (field: keyof FormErrors) =>
+    `w-full rounded-lg border ${
+      errors[field]
+        ? "border-red-500 focus:border-red-500"
+        : "border-slate-700 focus:border-emerald-500"
+    } bg-slate-800 px-4 py-3 text-white outline-none transition disabled:cursor-not-allowed disabled:opacity-60`;
 
   const labelClass =
     "mb-2 block text-sm font-medium text-slate-300";
+
+  const renderError = (field: keyof FormErrors) =>
+    errors[field] ? (
+      <p className="mt-1.5 text-xs text-red-400">
+        {errors[field]}
+      </p>
+    ) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -163,7 +310,10 @@ export default function AddAttendanceModal({
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-emerald-500/10 p-3">
-              <CalendarCheck className="text-emerald-400" size={24} />
+              <CalendarCheck
+                className="text-emerald-400"
+                size={24}
+              />
             </div>
 
             <div>
@@ -180,7 +330,8 @@ export default function AddAttendanceModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            disabled={submitting}
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
           >
             <X size={20} />
           </button>
@@ -208,8 +359,11 @@ export default function AddAttendanceModal({
             No members found. Please create a member first.
           </p>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-6"
+          >
             {/* Member Details */}
             <div>
               <h3 className="mb-4 text-lg font-semibold text-white">
@@ -225,8 +379,9 @@ export default function AddAttendanceModal({
                   name="memberId"
                   value={formData.memberId}
                   onChange={handleChange}
-                  className={inputClass}
-                  required
+                  onBlur={handleBlur}
+                  disabled={submitting}
+                  className={inputClass("memberId")}
                 >
                   <option value="">Choose a member</option>
 
@@ -237,6 +392,8 @@ export default function AddAttendanceModal({
                     </option>
                   ))}
                 </select>
+
+                {renderError("memberId")}
               </div>
             </div>
 
@@ -258,9 +415,12 @@ export default function AddAttendanceModal({
                     name="date"
                     value={formData.date}
                     onChange={handleChange}
-                    className={inputClass}
-                    required
+                    onBlur={handleBlur}
+                    disabled={submitting}
+                    className={inputClass("date")}
                   />
+
+                  {renderError("date")}
                 </div>
 
                 <div>
@@ -273,8 +433,12 @@ export default function AddAttendanceModal({
                     name="checkIn"
                     value={formData.checkIn}
                     onChange={handleChange}
-                    className={inputClass}
+                    onBlur={handleBlur}
+                    disabled={submitting}
+                    className={inputClass("checkIn")}
                   />
+
+                  {renderError("checkIn")}
                 </div>
 
                 <div>
@@ -287,8 +451,12 @@ export default function AddAttendanceModal({
                     name="checkOut"
                     value={formData.checkOut}
                     onChange={handleChange}
-                    className={inputClass}
+                    onBlur={handleBlur}
+                    disabled={submitting}
+                    className={inputClass("checkOut")}
                   />
+
+                  {renderError("checkOut")}
                 </div>
 
                 <div className="md:col-span-2">
@@ -300,18 +468,21 @@ export default function AddAttendanceModal({
                     name="status"
                     value={formData.status}
                     onChange={handleChange}
-                    className={inputClass}
-                    required
+                    onBlur={handleBlur}
+                    disabled={submitting}
+                    className={inputClass("status")}
                   >
                     <option value="present">Present</option>
                     <option value="absent">Absent</option>
                     <option value="late">Late</option>
                   </select>
+
+                  {renderError("status")}
                 </div>
               </div>
             </div>
 
-            {/* Error */}
+            {/* API Error */}
             {error && (
               <p className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">
                 {error}
@@ -320,11 +491,11 @@ export default function AddAttendanceModal({
 
             {/* Actions */}
             <div className="flex justify-end gap-3 border-t border-slate-800 pt-5">
-
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-700"
+                disabled={submitting}
+                className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-700 disabled:opacity-50"
               >
                 Cancel
               </button>

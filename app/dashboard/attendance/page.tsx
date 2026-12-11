@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Plus,
 } from "lucide-react";
+import { isAxiosError } from "axios";
 import api from "@/lib/axios";
 import Loading from "@/components/common/Loading";
 import ErrorMessage from "@/components/common/ErrorMessage";
@@ -39,6 +40,12 @@ type Attendance = {
   status: "present" | "absent" | "late";
 };
 
+type EditFormErrors = {
+  checkIn?: string;
+  checkOut?: string;
+  status?: string;
+};
+
 export default function AttendancePage() {
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +68,7 @@ export default function AttendancePage() {
     status: "present",
   });
 
+  const [editErrors, setEditErrors] = useState<EditFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -71,9 +79,17 @@ export default function AttendancePage() {
 
       const response = await api.get("/api/attendance");
       setAttendance(response.data.data || []);
-    } catch {
+    } catch (error) {
       setError("Unable to fetch attendance records.");
-      toast.error("Unable to fetch attendance records.");
+
+      if (isAxiosError(error)) {
+        toast.error(
+          error.response?.data?.message ||
+            "Unable to fetch attendance records."
+        );
+      } else {
+        toast.error("Something went wrong while fetching attendance.");
+      }
     } finally {
       setLoading(false);
     }
@@ -156,6 +172,73 @@ export default function AttendancePage() {
     }
   };
 
+  // Validate Edit Attendance Form
+  const validateEditForm = (form: typeof editForm) => {
+    const errors: EditFormErrors = {};
+
+    if (!form.checkIn && form.status !== "absent") {
+      errors.checkIn = "Check-in time is required.";
+    }
+
+    if (form.checkOut && !form.checkIn) {
+      errors.checkOut = "Please select check-in time first.";
+    } else if (
+      form.checkIn &&
+      form.checkOut &&
+      form.checkOut <= form.checkIn
+    ) {
+      errors.checkOut = "Check-out must be later than check-in.";
+    }
+
+    if (!["present", "absent", "late"].includes(form.status)) {
+      errors.status = "Please select a valid attendance status.";
+    }
+
+    return errors;
+  };
+
+  // Handle Edit Form Changes
+  const handleEditChange = (
+    field: keyof typeof editForm,
+    value: string
+  ) => {
+    const updatedForm = {
+      ...editForm,
+      [field]: value,
+    };
+
+    setEditForm(updatedForm);
+
+    const errors = validateEditForm(updatedForm);
+
+    setEditErrors((prev) => ({
+      ...prev,
+      [field]: errors[field],
+      ...(field === "checkIn" || field === "checkOut"
+        ? {
+            checkIn: errors.checkIn,
+            checkOut: errors.checkOut,
+          }
+        : {}),
+    }));
+  };
+
+  // Validate Field on Blur
+  const handleEditBlur = (field: keyof typeof editForm) => {
+    const errors = validateEditForm(editForm);
+
+    setEditErrors((prev) => ({
+      ...prev,
+      [field]: errors[field],
+      ...(field === "checkIn" || field === "checkOut"
+        ? {
+            checkIn: errors.checkIn,
+            checkOut: errors.checkOut,
+          }
+        : {}),
+    }));
+  };
+
   // View Attendance
   const handleView = (item: Attendance) => {
     setSelectedAttendance(item);
@@ -172,6 +255,7 @@ export default function AttendancePage() {
       status: item.status,
     });
 
+    setEditErrors({});
     setShowEditModal(true);
   };
 
@@ -180,6 +264,13 @@ export default function AttendancePage() {
     e.preventDefault();
 
     if (!selectedAttendance) return;
+
+    const validationErrors = validateEditForm(editForm);
+    setEditErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -192,27 +283,48 @@ export default function AttendancePage() {
       ].join("-");
 
       const checkIn = editForm.checkIn
-        ? new Date(`${dateString}T${editForm.checkIn}:00`).toISOString()
+        ? new Date(
+            `${dateString}T${editForm.checkIn}:00`
+          ).toISOString()
         : null;
 
       const checkOut = editForm.checkOut
-        ? new Date(`${dateString}T${editForm.checkOut}:00`).toISOString()
+        ? new Date(
+            `${dateString}T${editForm.checkOut}:00`
+          ).toISOString()
         : null;
 
-      await api.put(`/attendance/${selectedAttendance._id}`, {
-        checkIn,
-        checkOut,
-        status: editForm.status,
-      });
+      const response = await api.put(
+        `/api/attendance/${selectedAttendance._id}`,
+        {
+          checkIn,
+          checkOut,
+          status: editForm.status,
+        }
+      );
 
-      toast.success("Attendance updated successfully.");
+      if (response.data.success) {
+        toast.success("Attendance updated successfully.");
 
-      setShowEditModal(false);
-      setSelectedAttendance(null);
+        setShowEditModal(false);
+        setSelectedAttendance(null);
+        setEditErrors({});
 
-      await fetchAttendance();
-    } catch {
-      toast.error("Unable to update attendance.");
+        await fetchAttendance();
+      } else {
+        toast.error(
+          response.data.message || "Unable to update attendance."
+        );
+      }
+    } catch (error) {
+      if (isAxiosError(error)) {
+        toast.error(
+          error.response?.data?.message ||
+            "Unable to update attendance."
+        );
+      } else {
+        toast.error("Something went wrong while updating attendance.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -231,16 +343,31 @@ export default function AttendancePage() {
     try {
       setDeleting(true);
 
-      await api.delete(`/attendance/${selectedAttendance._id}`);
+      const response = await api.delete(
+        `/api/attendance/${selectedAttendance._id}`
+      );
 
-      toast.success("Attendance deleted successfully.");
+      if (response.data.success) {
+        toast.success("Attendance deleted successfully.");
 
-      setShowDeleteModal(false);
-      setSelectedAttendance(null);
+        setShowDeleteModal(false);
+        setSelectedAttendance(null);
 
-      await fetchAttendance();
-    } catch {
-      toast.error("Unable to delete attendance.");
+        await fetchAttendance();
+      } else {
+        toast.error(
+          response.data.message || "Unable to delete attendance."
+        );
+      }
+    } catch (error) {
+      if (isAxiosError(error)) {
+        toast.error(
+          error.response?.data?.message ||
+            "Unable to delete attendance."
+        );
+      } else {
+        toast.error("Something went wrong while deleting attendance.");
+      }
     } finally {
       setDeleting(false);
     }
@@ -468,7 +595,6 @@ export default function AttendancePage() {
           onSuccess={() => {
             setShowAddModal(false);
             fetchAttendance();
-            toast.success("Attendance marked successfully.");
           }}
         />
       )}
@@ -523,6 +649,7 @@ export default function AttendancePage() {
         onClose={() => {
           setShowEditModal(false);
           setSelectedAttendance(null);
+          setEditErrors({});
         }}
         onSubmit={handleUpdate}
         title="Edit Attendance"
@@ -556,13 +683,20 @@ export default function AttendancePage() {
             type="time"
             value={editForm.checkIn}
             onChange={(e) =>
-              setEditForm({
-                ...editForm,
-                checkIn: e.target.value,
-              })
+              handleEditChange("checkIn", e.target.value)
             }
-            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
+            onBlur={() => handleEditBlur("checkIn")}
+            className={`w-full rounded-xl border bg-[#0b1422] px-4 py-3 text-sm text-white outline-none transition ${
+              editErrors.checkIn
+                ? "border-red-500"
+                : "border-white/10 focus:border-emerald-500"
+            }`}
           />
+          {editErrors.checkIn && (
+            <p className="mt-1 text-xs text-red-400">
+              {editErrors.checkIn}
+            </p>
+          )}
         </div>
 
         <div>
@@ -573,13 +707,20 @@ export default function AttendancePage() {
             type="time"
             value={editForm.checkOut}
             onChange={(e) =>
-              setEditForm({
-                ...editForm,
-                checkOut: e.target.value,
-              })
+              handleEditChange("checkOut", e.target.value)
             }
-            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
+            onBlur={() => handleEditBlur("checkOut")}
+            className={`w-full rounded-xl border bg-[#0b1422] px-4 py-3 text-sm text-white outline-none transition ${
+              editErrors.checkOut
+                ? "border-red-500"
+                : "border-white/10 focus:border-emerald-500"
+            }`}
           />
+          {editErrors.checkOut && (
+            <p className="mt-1 text-xs text-red-400">
+              {editErrors.checkOut}
+            </p>
+          )}
         </div>
 
         <div>
@@ -589,17 +730,24 @@ export default function AttendancePage() {
           <select
             value={editForm.status}
             onChange={(e) =>
-              setEditForm({
-                ...editForm,
-                status: e.target.value,
-              })
+              handleEditChange("status", e.target.value)
             }
-            className="w-full rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-white outline-none focus:border-emerald-500"
+            onBlur={() => handleEditBlur("status")}
+            className={`w-full rounded-xl border bg-[#0b1422] px-4 py-3 text-sm text-white outline-none transition ${
+              editErrors.status
+                ? "border-red-500"
+                : "border-white/10 focus:border-emerald-500"
+            }`}
           >
             <option value="present">Present</option>
             <option value="absent">Absent</option>
             <option value="late">Late</option>
           </select>
+          {editErrors.status && (
+            <p className="mt-1 text-xs text-red-400">
+              {editErrors.status}
+            </p>
+          )}
         </div>
       </AddEditModal>
 
