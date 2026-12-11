@@ -42,7 +42,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const response = await api.get("/settings");
+        const response = await api.get("/api/settings");
 
         if (response.data.success && response.data.data) {
           setFormData({
@@ -121,7 +121,7 @@ export default function SettingsPage() {
     try {
       setSaving(true);
 
-      const response = await api.put("/settings", {
+      const response = await api.put("/api/settings", {
         gymName: formData.gymName.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
