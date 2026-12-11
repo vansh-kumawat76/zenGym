@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { X, Plus, Trash2, Loader2 } from "lucide-react";
-import api  from "@/lib/axios";
+import api from "@/lib/axios";
 import { toast } from "react-toastify";
 
 export interface DietFood {
@@ -42,6 +42,18 @@ interface DietPlanModalProps {
   plan?: DietPlan | null;
 }
 
+interface DietPlanForm {
+  name: string;
+  description: string;
+  goal: DietPlan["goal"];
+  dietaryPreference: DietPlan["dietaryPreference"];
+  durationInWeeks: number;
+  dailyCalories: number;
+  meals: DietMeal[];
+}
+
+type FormErrors = Record<string, string>;
+
 const emptyFood: DietFood = {
   name: "",
   quantity: "",
@@ -57,6 +69,104 @@ const emptyMeal: DietMeal = {
   foods: [{ ...emptyFood }],
 };
 
+const initialForm: DietPlanForm = {
+  name: "",
+  description: "",
+  goal: "general-fitness",
+  dietaryPreference: "vegetarian",
+  durationInWeeks: 4,
+  dailyCalories: 2000,
+  meals: [{ ...emptyMeal, foods: [{ ...emptyFood }] }],
+};
+
+const validateField = (field: string, value: unknown): string => {
+  if (field === "name") {
+    if (typeof value !== "string" || !value.trim()) {
+      return "Plan name is required.";
+    }
+    if (value.trim().length < 2) {
+      return "Plan name must be at least 2 characters.";
+    }
+  }
+
+  if (field === "durationInWeeks") {
+    const number = Number(value);
+    if (!Number.isInteger(number) || number < 1) {
+      return "Duration must be at least 1 whole week.";
+    }
+  }
+
+  if (field === "dailyCalories") {
+    const number = Number(value);
+    if (!Number.isInteger(number) || number < 1) {
+      return "Daily calories must be a positive whole number.";
+    }
+  }
+
+  if (field.endsWith(".name")) {
+    if (typeof value !== "string" || !value.trim()) {
+      return field.includes(".foods.")
+        ? "Food name is required."
+        : "Meal name is required.";
+    }
+  }
+
+  if (field.endsWith(".quantity")) {
+    if (typeof value !== "string" || !value.trim()) {
+      return "Food quantity is required.";
+    }
+  }
+
+  return "";
+};
+
+const validateForm = (form: DietPlanForm): FormErrors => {
+  const errors: FormErrors = {};
+
+  const nameError = validateField("name", form.name);
+  const durationError = validateField(
+    "durationInWeeks",
+    form.durationInWeeks
+  );
+  const caloriesError = validateField(
+    "dailyCalories",
+    form.dailyCalories
+  );
+
+  if (nameError) errors.name = nameError;
+  if (durationError) errors.durationInWeeks = durationError;
+  if (caloriesError) errors.dailyCalories = caloriesError;
+
+  if (!form.meals.length) {
+    errors.meals = "Add at least one meal.";
+  }
+
+  form.meals.forEach((meal, mealIndex) => {
+    const mealNameKey = `meals.${mealIndex}.name`;
+    const mealNameError = validateField(mealNameKey, meal.name);
+
+    if (mealNameError) errors[mealNameKey] = mealNameError;
+
+    if (!meal.foods.length) {
+      errors[`meals.${mealIndex}.foods`] =
+        "Add at least one food item.";
+    }
+
+    meal.foods.forEach((food, foodIndex) => {
+      const foodNameKey = `meals.${mealIndex}.foods.${foodIndex}.name`;
+      const quantityKey = `meals.${mealIndex}.foods.${foodIndex}.quantity`;
+
+      const foodNameError = validateField(foodNameKey, food.name);
+      const quantityError = validateField(quantityKey, food.quantity);
+
+      if (foodNameError) errors[foodNameKey] = foodNameError;
+      if (quantityError) errors[quantityKey] = quantityError;
+    });
+  });
+
+  return errors;
+};
+
 export default function DietPlanModal({
   isOpen,
   onClose,
@@ -64,15 +174,8 @@ export default function DietPlanModal({
   plan,
 }: DietPlanModalProps) {
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-    goal: "general-fitness" as DietPlan["goal"],
-    dietaryPreference: "vegetarian" as DietPlan["dietaryPreference"],
-    durationInWeeks: 4,
-    dailyCalories: 2000,
-    meals: [{ ...emptyMeal, foods: [{ ...emptyFood }] }],
-  });
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [form, setForm] = useState<DietPlanForm>(initialForm);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -97,20 +200,43 @@ export default function DietPlanModal({
       });
     } else {
       setForm({
-        name: "",
-        description: "",
-        goal: "general-fitness",
-        dietaryPreference: "vegetarian",
-        durationInWeeks: 4,
-        dailyCalories: 2000,
+        ...initialForm,
         meals: [{ ...emptyMeal, foods: [{ ...emptyFood }] }],
       });
     }
+
+    setErrors({});
   }, [isOpen, plan]);
 
   if (!isOpen) return null;
 
-  const updateMeal = (
+  const getInputClass = (field: string) =>
+    `w-full rounded-lg border ${
+      errors[field] ? "border-red-500" : "border-slate-700"
+    } bg-slate-900 px-3 py-2.5 text-sm text-white outline-none transition focus:border-emerald-500`;
+
+  const labelClass = "mb-1.5 block text-sm font-medium text-slate-300";
+
+  const renderError = (field: string) =>
+    errors[field] ? (
+      <p className="mt-1 text-xs text-red-400">{errors[field]}</p>
+    ) : null;
+
+  const updateBasicField = (
+    field: keyof DietPlanForm,
+    value: string | number
+  ) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+
+    if (errors[field]) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: validateField(field, value),
+      }));
+    }
+  };
+
+  const handleMealChange = (
     mealIndex: number,
     field: keyof DietMeal,
     value: string
@@ -121,9 +247,18 @@ export default function DietPlanModal({
         index === mealIndex ? { ...meal, [field]: value } : meal
       ),
     }));
+
+    const errorKey = `meals.${mealIndex}.${field}`;
+
+    if (errors[errorKey]) {
+      setErrors((prev) => ({
+        ...prev,
+        [errorKey]: validateField(errorKey, value),
+      }));
+    }
   };
 
-  const updateFood = (
+  const handleFoodChange = (
     mealIndex: number,
     foodIndex: number,
     field: keyof DietFood,
@@ -144,6 +279,22 @@ export default function DietPlanModal({
           : meal
       ),
     }));
+
+    const errorKey = `meals.${mealIndex}.foods.${foodIndex}.${field}`;
+
+    if (errors[errorKey]) {
+      setErrors((prev) => ({
+        ...prev,
+        [errorKey]: validateField(errorKey, value),
+      }));
+    }
+  };
+
+  const handleBlur = (field: string, value: unknown) => {
+    setErrors((prev) => ({
+      ...prev,
+      [field]: validateField(field, value),
+    }));
   };
 
   const addMeal = () => {
@@ -151,6 +302,7 @@ export default function DietPlanModal({
       ...prev,
       meals: [...prev.meals, { ...emptyMeal, foods: [{ ...emptyFood }] }],
     }));
+    setErrors({});
   };
 
   const removeMeal = (mealIndex: number) => {
@@ -158,6 +310,7 @@ export default function DietPlanModal({
       ...prev,
       meals: prev.meals.filter((_, index) => index !== mealIndex),
     }));
+    setErrors({});
   };
 
   const addFood = (mealIndex: number) => {
@@ -169,6 +322,7 @@ export default function DietPlanModal({
           : meal
       ),
     }));
+    setErrors({});
   };
 
   const removeFood = (mealIndex: number, foodIndex: number) => {
@@ -178,40 +332,22 @@ export default function DietPlanModal({
         index === mealIndex
           ? {
               ...meal,
-              foods: meal.foods.filter((_, i) => i !== foodIndex),
+              foods: meal.foods.filter((_, index) => index !== foodIndex),
             }
           : meal
       ),
     }));
+    setErrors({});
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!form.name.trim()) {
-      toast.error("Diet plan name is required.");
+    const validationErrors = validateForm(form);
+    setErrors(validationErrors);
+
+    if (Object.values(validationErrors).some(Boolean)) {
       return;
-    }
-
-    if (!form.meals.length) {
-      toast.error("Add at least one meal.");
-      return;
-    }
-
-    for (const meal of form.meals) {
-      if (!meal.name.trim() || !meal.foods.length) {
-        toast.error("Each meal needs a name and at least one food.");
-        return;
-      }
-
-      if (
-        meal.foods.some(
-          (food) => !food.name.trim() || !food.quantity.trim()
-        )
-      ) {
-        toast.error("Every food needs a name and quantity.");
-        return;
-      }
     }
 
     setLoading(true);
@@ -220,6 +356,7 @@ export default function DietPlanModal({
       const payload = {
         ...form,
         name: form.name.trim(),
+        description: form.description.trim(),
         meals: form.meals.map((meal) => ({
           ...meal,
           name: meal.name.trim(),
@@ -239,6 +376,7 @@ export default function DietPlanModal({
         toast.success("Diet plan created successfully.");
       }
 
+      setErrors({});
       onSuccess();
       onClose();
     } catch (error: unknown) {
@@ -258,11 +396,6 @@ export default function DietPlanModal({
       setLoading(false);
     }
   };
-
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white outline-none transition focus:border-emerald-500";
-
-  const labelClass = "mb-1.5 block text-sm font-medium text-slate-300";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -287,31 +420,31 @@ export default function DietPlanModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="overflow-y-auto px-6 py-5"
+        >
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <label className={labelClass}>Plan Name *</label>
               <input
-                className={inputClass}
+                className={getInputClass("name")}
                 value={form.name}
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
-                }
+                onChange={(e) => updateBasicField("name", e.target.value)}
+                onBlur={() => handleBlur("name", form.name)}
                 placeholder="e.g. Weight Loss Diet"
-                required
               />
+              {renderError("name")}
             </div>
 
             <div>
               <label className={labelClass}>Goal *</label>
               <select
-                className={inputClass}
+                className={getInputClass("goal")}
                 value={form.goal}
                 onChange={(e) =>
-                  setForm({
-                    ...form,
-                    goal: e.target.value as DietPlan["goal"],
-                  })
+                  updateBasicField("goal", e.target.value)
                 }
               >
                 <option value="weight-loss">Weight Loss</option>
@@ -323,13 +456,10 @@ export default function DietPlanModal({
             <div>
               <label className={labelClass}>Dietary Preference *</label>
               <select
-                className={inputClass}
+                className={getInputClass("dietaryPreference")}
                 value={form.dietaryPreference}
                 onChange={(e) =>
-                  setForm({
-                    ...form,
-                    dietaryPreference: e.target.value as DietPlan["dietaryPreference"],
-                  })
+                  updateBasicField("dietaryPreference", e.target.value)
                 }
               >
                 <option value="vegetarian">Vegetarian</option>
@@ -341,45 +471,51 @@ export default function DietPlanModal({
             <div>
               <label className={labelClass}>Duration (Weeks) *</label>
               <input
-                className={inputClass}
+                className={getInputClass("durationInWeeks")}
                 type="number"
                 min="1"
                 value={form.durationInWeeks}
                 onChange={(e) =>
-                  setForm({
-                    ...form,
-                    durationInWeeks: Number(e.target.value),
-                  })
+                  updateBasicField(
+                    "durationInWeeks",
+                    Number(e.target.value)
+                  )
                 }
-                required
+                onBlur={() =>
+                  handleBlur("durationInWeeks", form.durationInWeeks)
+                }
               />
+              {renderError("durationInWeeks")}
             </div>
 
             <div>
               <label className={labelClass}>Daily Calories *</label>
               <input
-                className={inputClass}
+                className={getInputClass("dailyCalories")}
                 type="number"
                 min="1"
                 value={form.dailyCalories}
                 onChange={(e) =>
-                  setForm({
-                    ...form,
-                    dailyCalories: Number(e.target.value),
-                  })
+                  updateBasicField(
+                    "dailyCalories",
+                    Number(e.target.value)
+                  )
                 }
-                required
+                onBlur={() =>
+                  handleBlur("dailyCalories", form.dailyCalories)
+                }
               />
+              {renderError("dailyCalories")}
             </div>
 
             <div className="md:col-span-2">
               <label className={labelClass}>Description</label>
               <textarea
-                className={inputClass}
+                className={getInputClass("description")}
                 rows={3}
                 value={form.description}
                 onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
+                  updateBasicField("description", e.target.value)
                 }
                 placeholder="Describe this diet plan..."
               />
@@ -396,6 +532,8 @@ export default function DietPlanModal({
               <Plus size={16} /> Add Meal
             </button>
           </div>
+
+          {renderError("meals")}
 
           <div className="mt-4 space-y-5">
             {form.meals.map((meal, mealIndex) => (
@@ -422,24 +560,27 @@ export default function DietPlanModal({
                   <div>
                     <label className={labelClass}>Meal Name *</label>
                     <input
-                      className={inputClass}
+                      className={getInputClass(`meals.${mealIndex}.name`)}
                       value={meal.name}
                       onChange={(e) =>
-                        updateMeal(mealIndex, "name", e.target.value)
+                        handleMealChange(mealIndex, "name", e.target.value)
+                      }
+                      onBlur={() =>
+                        handleBlur(`meals.${mealIndex}.name`, meal.name)
                       }
                       placeholder="Breakfast"
-                      required
                     />
+                    {renderError(`meals.${mealIndex}.name`)}
                   </div>
 
                   <div>
                     <label className={labelClass}>Meal Time</label>
                     <input
-                      className={inputClass}
+                      className={getInputClass(`meals.${mealIndex}.time`)}
                       type="time"
                       value={meal.time}
                       onChange={(e) =>
-                        updateMeal(mealIndex, "time", e.target.value)
+                        handleMealChange(mealIndex, "time", e.target.value)
                       }
                     />
                   </div>
@@ -458,90 +599,107 @@ export default function DietPlanModal({
                   </button>
                 </div>
 
+                {renderError(`meals.${mealIndex}.foods`)}
+
                 <div className="mt-3 space-y-3">
-                  {meal.foods.map((food, foodIndex) => (
-                    <div
-                      key={foodIndex}
-                      className="rounded-lg border border-slate-800 p-3"
-                    >
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="text-xs font-medium text-slate-400">
-                          Food {foodIndex + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeFood(mealIndex, foodIndex)}
-                          className="text-red-400 hover:text-red-300"
-                          title="Remove food"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
+                  {meal.foods.map((food, foodIndex) => {
+                    const foodNameKey =
+                      `meals.${mealIndex}.foods.${foodIndex}.name`;
+                    const quantityKey =
+                      `meals.${mealIndex}.foods.${foodIndex}.quantity`;
 
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        <div>
-                          <label className={labelClass}>Food Name *</label>
-                          <input
-                            className={inputClass}
-                            value={food.name}
-                            onChange={(e) =>
-                              updateFood(
-                                mealIndex,
-                                foodIndex,
-                                "name",
-                                e.target.value
-                              )
-                            }
-                            placeholder="Oats"
-                            required
-                          />
+                    return (
+                      <div
+                        key={foodIndex}
+                        className="rounded-lg border border-slate-800 p-3"
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <span className="text-xs font-medium text-slate-400">
+                            Food {foodIndex + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeFood(mealIndex, foodIndex)}
+                            className="text-red-400 hover:text-red-300"
+                            title="Remove food"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
 
-                        <div>
-                          <label className={labelClass}>Quantity *</label>
-                          <input
-                            className={inputClass}
-                            value={food.quantity}
-                            onChange={(e) =>
-                              updateFood(
-                                mealIndex,
-                                foodIndex,
-                                "quantity",
-                                e.target.value
-                              )
-                            }
-                            placeholder="100g"
-                            required
-                          />
-                        </div>
-
-                        {(
-                          ["calories", "protein", "carbs", "fats"] as const
-                        ).map((field) => (
-                          <div key={field}>
-                            <label className={labelClass}>
-                              {field.charAt(0).toUpperCase() + field.slice(1)}
-                              {field === "calories" ? " (kcal)" : " (g)"}
-                            </label>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          <div>
+                            <label className={labelClass}>Food Name *</label>
                             <input
-                              className={inputClass}
-                              type="number"
-                              min="0"
-                              value={food[field]}
+                              className={getInputClass(foodNameKey)}
+                              value={food.name}
                               onChange={(e) =>
-                                updateFood(
+                                handleFoodChange(
                                   mealIndex,
                                   foodIndex,
-                                  field,
-                                  Number(e.target.value)
+                                  "name",
+                                  e.target.value
                                 )
                               }
+                              onBlur={() =>
+                                handleBlur(foodNameKey, food.name)
+                              }
+                              placeholder="Oats"
                             />
+                            {renderError(foodNameKey)}
                           </div>
-                        ))}
+
+                          <div>
+                            <label className={labelClass}>Quantity *</label>
+                            <input
+                              className={getInputClass(quantityKey)}
+                              value={food.quantity}
+                              onChange={(e) =>
+                                handleFoodChange(
+                                  mealIndex,
+                                  foodIndex,
+                                  "quantity",
+                                  e.target.value
+                                )
+                              }
+                              onBlur={() =>
+                                handleBlur(quantityKey, food.quantity)
+                              }
+                              placeholder="100g"
+                            />
+                            {renderError(quantityKey)}
+                          </div>
+
+                          {(
+                            ["calories", "protein", "carbs", "fats"] as const
+                          ).map((field) => (
+                            <div key={field}>
+                              <label className={labelClass}>
+                                {field.charAt(0).toUpperCase() + field.slice(1)}
+                                {field === "calories" ? " (kcal)" : " (g)"}
+                              </label>
+                              <input
+                                className={getInputClass(
+                                  `meals.${mealIndex}.foods.${foodIndex}.${field}`
+                                )}
+                                type="number"
+                                min="0"
+                                value={food[field]}
+                                onChange={(e) =>
+                                  handleFoodChange(
+                                    mealIndex,
+                                    foodIndex,
+                                    field,
+                                    Number(e.target.value)
+                                  )
+                                }
+                              />
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}
