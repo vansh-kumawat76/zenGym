@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
   LayoutDashboard,
@@ -18,14 +19,20 @@ import {
   PanelLeftOpen,
   Utensils,
   TrendingUp,
-  BarChart3
+  BarChart3,
+  LogOut,
+  Loader2,
 } from "lucide-react";
+import api from "@/lib/axios";
+import { toast } from "react-toastify";
 
-// Naya menu item add karna ho to bas yaha ek line add karo
+// Sidebar menu
 const menu = [
   {
     title: "Overview",
-    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
+    items: [
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    ],
   },
   {
     title: "People",
@@ -38,46 +45,18 @@ const menu = [
   {
     title: "Operations",
     items: [
-      {
-        label: "Memberships",
-        href: "/dashboard/memberships",
-        icon: CreditCard,
-      },
-      {
-        label: "Attendance",
-        href: "/dashboard/attendance",
-        icon: CalendarCheck,
-      },
-      {
-        label: "Workout Plans",
-        href: "/dashboard/workout-plans",
-        icon: ClipboardList,
-      },
-      {
-        label: "Diet Plans",
-        href: "/dashboard/diet-plans",
-        icon: Utensils,
-      },
-      {
-        label: "Progress Tracking",
-        href: "/dashboard/progress",
-        icon: TrendingUp,
-      },
-     {
-  label: "Reports & Analytics",
-  href: "/dashboard/reports",
-  icon: BarChart3,
-},
+      { label: "Memberships", href: "/dashboard/memberships", icon: CreditCard },
+      { label: "Attendance", href: "/dashboard/attendance", icon: CalendarCheck },
+      { label: "Workout Plans", href: "/dashboard/workout-plans", icon: ClipboardList },
+      { label: "Diet Plans", href: "/dashboard/diet-plans", icon: Utensils },
+      { label: "Progress Tracking", href: "/dashboard/progress", icon: TrendingUp },
+      { label: "Reports & Analytics", href: "/dashboard/reports", icon: BarChart3 },
     ],
   },
   {
     title: "System",
     items: [
-      {
-        label: "Roles & Permissions",
-        href: "/dashboard/roles",
-        icon: UserCheck,
-      },
+      { label: "Roles & Permissions", href: "/dashboard/roles", icon: UserCheck },
       { label: "Settings", href: "/dashboard/settings", icon: Settings },
     ],
   },
@@ -85,13 +64,43 @@ const menu = [
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const router = useRouter();
 
-  // Dashboard ke liye exact match, baaki ke liye sub-pages bhi active
+  const [collapsed, setCollapsed] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // Active menu item
   const isActive = (href: string) =>
     href === "/dashboard"
       ? pathname === href
       : pathname === href || pathname.startsWith(`${href}/`);
+
+  // Logout handler
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    try {
+      setLoggingOut(true);
+
+      const response = await api.post("/api/auth/logout");
+
+      if (response.data.success) {
+        toast.success(
+          response.data.message || "Logged out successfully."
+        );
+
+        router.replace("/dashboard-login");
+        router.refresh();
+      } else {
+        toast.error(response.data.message || "Failed to logout.");
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+      toast.error("Failed to logout. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <motion.aside
@@ -101,6 +110,7 @@ export default function Sidebar() {
       className="sticky top-0 h-screen shrink-0 p-3"
     >
       <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950 text-white shadow-2xl">
+
         {/* Background glow */}
         <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -right-16 h-48 w-48 rounded-full bg-lime-400/10 blur-3xl" />
@@ -161,7 +171,6 @@ export default function Sidebar() {
                             : "text-slate-400 hover:text-white"
                         }`}
                       >
-                        {/* Sliding highlight */}
                         {active && (
                           <motion.span
                             layoutId="active-pill"
@@ -190,7 +199,6 @@ export default function Sidebar() {
                           </span>
                         )}
 
-                        {/* Weight plate marker */}
                         {active && !collapsed && (
                           <span className="relative ml-auto mr-1 flex items-center gap-0.5">
                             <span className="h-2 w-1 rounded-full bg-emerald-400/60" />
@@ -206,19 +214,44 @@ export default function Sidebar() {
           ))}
         </nav>
 
+        {/* Logout Button */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          title={collapsed ? "Logout" : undefined}
+          aria-label="Logout"
+          className={`relative mx-3 mb-2 flex items-center justify-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 py-3 text-sm font-medium text-red-400 transition-colors hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 ${
+            collapsed ? "px-2" : ""
+          }`}
+        >
+          {loggingOut ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : (
+            <LogOut size={18} />
+          )}
+
+          {!collapsed && (
+            <span>{loggingOut ? "Logging out..." : "Logout"}</span>
+          )}
+        </button>
+
         {/* Collapse button */}
         <button
           type="button"
           onClick={() => setCollapsed((value) => !value)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="relative m-3 flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 py-3 text-sm text-slate-400 transition-colors hover:bg-emerald-400 hover:text-slate-950"
+          className="relative m-3 mt-0 flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 py-3 text-sm text-slate-400 transition-colors hover:bg-emerald-400 hover:text-slate-950"
         >
           {collapsed ? (
             <PanelLeftOpen size={18} />
           ) : (
             <PanelLeftClose size={18} />
           )}
-          {!collapsed && <span className="whitespace-nowrap">Collapse</span>}
+
+          {!collapsed && (
+            <span className="whitespace-nowrap">Collapse</span>
+          )}
         </button>
       </div>
     </motion.aside>
