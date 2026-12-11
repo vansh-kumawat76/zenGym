@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import cloudinaryImages from "@/lib/cloudinary-images";
-
+import ZenAIChat from "@/components/ai/ZenAIChat";
 const programs = [
   {
     title: "Strength Training",
@@ -226,6 +226,8 @@ export default function Home() {
           ))}
         </div>
       </div>
+
+      <ZenAIChat />
 
       {/* PROGRAMS */}
       <section className="px-6 py-24 md:px-12">
