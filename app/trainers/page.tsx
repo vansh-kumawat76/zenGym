@@ -331,7 +331,7 @@ export default function TrainersPage() {
           </p>
 
           <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} ZenGym. All rights reserved.
+           © 2026 ZenGym. All rights reserved.
           </p>
 
           <Link
