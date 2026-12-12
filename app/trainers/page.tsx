@@ -14,6 +14,7 @@ import {
   Loader2,
   Users,
   Zap,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "react-toastify";
 
@@ -40,23 +41,30 @@ const trainerImages = [
 export default function TrainersPage() {
   const [trainers, setTrainers] = useState<Trainer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const fetchTrainers = async () => {
+    try {
+      setLoading(true);
+      setError(false);
+
+      const response = await api.get("/api/trainers/public");
+
+      if (response.data.success) {
+        setTrainers(response.data.data || []);
+      } else {
+        setError(true);
+      }
+    } catch (err) {
+      console.error("Failed to fetch trainers:", err);
+      setError(true);
+      toast.error("Unable to load trainers. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchTrainers = async () => {
-      try {
-        const response = await api.get("/api/trainers/public");
-
-        if (response.data.success) {
-          setTrainers(response.data.data || []);
-        }
-      } catch (error) {
-        console.error("Failed to fetch trainers:", error);
-        toast.error("Unable to load trainers. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchTrainers();
   }, []);
 
@@ -72,9 +80,11 @@ export default function TrainersPage() {
             alt="ZenGym professional training"
             fill
             priority
+            unoptimized
             className="object-cover object-center opacity-40"
             sizes="100vw"
           />
+
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-black/30" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-black/30" />
         </div>
@@ -204,12 +214,34 @@ export default function TrainersPage() {
                 Loading Trainers...
               </p>
             </div>
+          ) : error ? (
+            <div className="border border-white/10 bg-[#151515] px-6 py-20 text-center">
+              <Users className="mx-auto mb-5 text-orange-500" size={42} />
+
+              <h3 className="text-2xl font-bold uppercase">
+                Something Went Wrong
+              </h3>
+
+              <p className="mt-3 text-gray-400">
+                We could not load our trainers at the moment.
+              </p>
+
+              <button
+                onClick={fetchTrainers}
+                className="mt-7 inline-flex items-center gap-2 bg-orange-500 px-6 py-3 text-sm font-bold uppercase text-black transition hover:bg-orange-400"
+              >
+                <RefreshCw size={17} />
+                Try Again
+              </button>
+            </div>
           ) : trainers.length === 0 ? (
             <div className="border border-white/10 bg-[#151515] px-6 py-20 text-center">
               <Users className="mx-auto mb-5 text-orange-500" size={42} />
+
               <h3 className="text-2xl font-bold uppercase">
                 Trainers Coming Soon
               </h3>
+
               <p className="mt-3 text-gray-400">
                 Our expert trainers will be available here soon.
               </p>
@@ -230,6 +262,7 @@ export default function TrainersPage() {
                       src={trainerImages[index % trainerImages.length]}
                       alt={trainer.name}
                       fill
+                      unoptimized
                       className="object-cover object-top transition duration-700 group-hover:scale-110"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     />
@@ -264,6 +297,7 @@ export default function TrainersPage() {
 
                     <div className="mt-5 flex items-center gap-3 border-t border-white/10 pt-5 text-sm text-gray-400">
                       <Clock size={17} className="text-orange-500" />
+
                       <span>
                         {trainer.experience}{" "}
                         {trainer.experience === 1 ? "Year" : "Years"} Experience
@@ -272,6 +306,7 @@ export default function TrainersPage() {
 
                     <div className="mt-5 flex items-center justify-between text-xs font-bold uppercase tracking-widest text-gray-500">
                       <span>ZenGym Professional</span>
+
                       <Dumbbell
                         size={19}
                         className="text-orange-500 transition group-hover:rotate-12"
@@ -292,9 +327,11 @@ export default function TrainersPage() {
             src={cloudinaryImages.home.image}
             alt="ZenGym fitness equipment"
             fill
+            unoptimized
             className="object-cover opacity-25"
             sizes="100vw"
           />
+
           <div className="absolute inset-0 bg-black/75" />
         </div>
 
@@ -331,7 +368,7 @@ export default function TrainersPage() {
           </p>
 
           <p className="text-xs text-gray-500">
-           © 2026 ZenGym. All rights reserved.
+            © 2026 ZenGym. All rights reserved.
           </p>
 
           <Link
