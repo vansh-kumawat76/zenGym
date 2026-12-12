@@ -674,7 +674,7 @@ export default function Home() {
       <footer className="border-t border-white/10 bg-[#090909] px-5 py-12 sm:px-10 lg:px-16">
         <div className="mx-auto flex max-w-[1450px] flex-col items-center justify-between gap-7 md:flex-row">
           <Link href="/" className="text-3xl font-black tracking-tight">
-            ZEN<span className="text-orange-500">GYM.</span>
+            ZEN<span className="text-orange-400">GYM.</span>
           </Link>
 
           <p className="text-center text-xs uppercase tracking-[2px] text-zinc-500">
