@@ -242,9 +242,9 @@ export default function Home() {
               </span>
             </div>
 
-            <h1 className="hero-title text-[clamp(3.6rem,9vw,8.8rem)] font-black uppercase leading-[0.88] tracking-[-0.075em]">
+            <h1 className="hero-title text-[clamp(3.1rem,9vw,8.0rem)] font-black uppercase leading-[0.88] tracking-[-0.075em]">
               <span className="block">Build Your</span>
-              <span className="mt-3 block text-orange-500">
+              <span className="mt-3 block text-green-900">
                 Stronger
               </span>
               <span className="mt-3 block">Self.</span>
