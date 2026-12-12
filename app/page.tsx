@@ -242,13 +242,13 @@ export default function Home() {
               </span>
             </div>
 
-            <h1 className="hero-title text-[clamp(3.1rem,9vw,8.0rem)] font-black uppercase leading-[0.88] tracking-[-0.075em]">
-              <span className="block">Build Your</span>
-              <span className="mt-3 block text-green-900">
-                Stronger
-              </span>
-              <span className="mt-3 block">Self.</span>
-            </h1>
+           <h1 className="hero-title text-[clamp(2.8rem,6vw,6rem)] font-black uppercase leading-[0.95] tracking-[-0.065em]">
+  <span className="block">Build Your</span>
+  <span className="mt-2 block text-orange-500">
+    Stronger
+  </span>
+  <span className="mt-2 block">Self.</span>
+</h1>
 
             <p className="hero-description mt-9 max-w-xl text-sm leading-8 text-zinc-300 sm:text-base lg:text-lg">
               Train with purpose. Push beyond limits. Build a stronger body
