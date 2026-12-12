@@ -1,22 +1,26 @@
+
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-import {requirePermission} from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+
+// GET USER BY ID
 export async function GET(request, context) {
   try {
     await connectDB();
 
     const access = await requirePermission("users.view");
-    if(!access.authorized) {
-      return NextResponse.json({
-        success : false,
-        message : access.message,
-      },
-      {status : access.status}
-    )
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+        },
+        { status: access.status }
+      );
     }
 
-    // Get user ID from dynamic route params
     const { id } = await context.params;
 
     const user = await User.findById(id).select("-passwordHash");
@@ -39,7 +43,6 @@ export async function GET(request, context) {
       },
       { status: 200 }
     );
-
   } catch (error) {
     console.error("Get user by ID error:", error);
 
@@ -63,35 +66,87 @@ export async function GET(request, context) {
   }
 }
 
-
 // UPDATE USER
 export async function PUT(request, context) {
   try {
     await connectDB();
-      const access = await requirePermission("users.update");
-      if(!access.authorized) {
-        return NextResponse.json({
-          success : false,
-          message : access.message,
+
+    const access = await requirePermission("users.update");
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
         },
-        {status : access.status}
-      )
-      }
+        { status: access.status }
+      );
+    }
+
     const { id } = await context.params;
 
-    const { name, email, phone, fitnessMetrics } =
+    const { name, email, phone, fitnessMetrics, role } =
       await request.json();
 
-    const normalizedEmail = email?.trim().toLowerCase();
+    const updateData = {};
+
+    if (name !== undefined) {
+      updateData.name = name.trim();
+    }
+
+    if (email !== undefined) {
+      updateData.email = email.trim().toLowerCase();
+    }
+
+    if (phone !== undefined) {
+      updateData.phone = phone;
+    }
+
+    if (fitnessMetrics !== undefined) {
+      updateData.fitnessMetrics = fitnessMetrics;
+    }
+
+    // Role assignment is restricted to Admin
+    if (role !== undefined) {
+      if (access.user.role !== "admin") {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Only Admin can assign or change user roles.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const allowedRoles = ["admin", "trainer", "member"];
+
+      if (!allowedRoles.includes(role)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Invalid user role.",
+          },
+          { status: 400 }
+        );
+      }
+
+      // Prevent Admin from accidentally changing their own role
+      if (access.user.userId === id) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "You cannot change your own role.",
+          },
+          { status: 403 }
+        );
+      }
+
+      updateData.role = role;
+    }
 
     const updatedUser = await User.findOneAndUpdate(
       { _id: id },
-      {
-        name,
-        email: normalizedEmail,
-        phone,
-        fitnessMetrics,
-      },
+      { $set: updateData },
       {
         new: true,
         runValidators: true,
@@ -112,20 +167,12 @@ export async function PUT(request, context) {
       {
         success: true,
         message: "User details updated successfully.",
-        user: {
-          _id: updatedUser._id,
-          name: updatedUser.name,
-          email: updatedUser.email,
-          phone: updatedUser.phone,
-          role: updatedUser.role,
-          fitnessMetrics: updatedUser.fitnessMetrics,
-        },
+        data: updatedUser,
       },
       { status: 200 }
     );
-
   } catch (error) {
-    console.log("Update user error:", error);
+    console.error("Update user error:", error);
 
     if (error.name === "CastError") {
       return NextResponse.json(
@@ -157,20 +204,23 @@ export async function PUT(request, context) {
   }
 }
 
-
- // DELETE USER
+// DELETE USER
 export async function DELETE(request, context) {
   try {
     await connectDB();
-   const access = await requirePermission("users.delete");
-   if(!access.authorized) {
-    return NextResponse.json({
-      success : false,
-      message : access.message
-    },
-    {status : access.status}
-  )
-   }
+
+    const access = await requirePermission("users.delete");
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+        },
+        { status: access.status }
+      );
+    }
+
     const { id } = await context.params;
 
     const deletedUser = await User.findByIdAndDelete(id);
@@ -193,9 +243,8 @@ export async function DELETE(request, context) {
       },
       { status: 200 }
     );
-
   } catch (error) {
-    console.log("Delete user error:", error);
+    console.error("Delete user error:", error);
 
     if (error.name === "CastError") {
       return NextResponse.json(

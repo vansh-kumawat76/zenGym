@@ -22,8 +22,14 @@ export async function POST(request) {
       );
     }
 
-    const { name, email, phone, password, fitnessMetrics } =
-      await request.json();
+    const {
+      name,
+      email,
+      phone,
+      password,
+      fitnessMetrics,
+      role = "member",
+    } = await request.json();
 
     if (!name || !email || !phone || !password) {
       return NextResponse.json(
@@ -32,6 +38,32 @@ export async function POST(request) {
           message: "Please provide all required fields.",
         },
         { status: 400 }
+      );
+    }
+
+    const allowedRoles = ["admin", "trainer", "member"];
+
+    if (!allowedRoles.includes(role)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid user role.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Only Admin can create Admin or Trainer accounts
+    if (
+      access.user.role !== "admin" &&
+      role !== "member"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Only Admin can assign Admin or Trainer roles.",
+        },
+        { status: 403 }
       );
     }
 
@@ -54,11 +86,11 @@ export async function POST(request) {
     const hashPassword = await bcrypt.hash(password, 10);
 
     const createUser = await User.create({
-      name,
+      name: name.trim(),
       email: normalizedEmail,
       phone,
       passwordHash: hashPassword,
-      role: "member",
+      role,
       fitnessMetrics,
     });
 
@@ -66,7 +98,7 @@ export async function POST(request) {
       {
         success: true,
         message: "User account created successfully.",
-        user: {
+        data: {
           _id: createUser._id,
           name: createUser.name,
           email: createUser.email,

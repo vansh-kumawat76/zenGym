@@ -9,11 +9,14 @@ import Loading from "@/components/common/Loading";
 import ErrorMessage from "@/components/common/ErrorMessage";
 import AddEditModal from "@/components/common/AddEditModal";
 
+type UserRole = "admin" | "trainer" | "member";
+
 type User = {
   _id: string;
   name: string;
   email: string;
   phone: string;
+  role: UserRole;
 };
 
 type EditUserModalProps = {
@@ -37,6 +40,7 @@ export default function EditUserModal({
     name: "",
     email: "",
     phone: "",
+    role: "member" as UserRole,
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -57,6 +61,7 @@ export default function EditUserModal({
         name: user.name || "",
         email: user.email || "",
         phone: user.phone || "",
+        role: user.role || "member",
       });
     } catch (error) {
       if (isAxiosError(error)) {
@@ -149,6 +154,7 @@ export default function EditUserModal({
         name: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim(),
+        role: formData.role,
       });
 
       if (response.data.success) {
@@ -209,7 +215,7 @@ export default function EditUserModal({
       onClose={onClose}
       onSubmit={handleSubmit}
       title="Edit User"
-      description="Update user information."
+      description="Update user information and assigned role."
       icon={<UserRoundPen size={22} />}
       submitting={submitting}
       submitText="Update User"
@@ -287,6 +293,32 @@ export default function EditUserModal({
         {errors.phone && (
           <p className="mt-1 text-xs text-red-400">{errors.phone}</p>
         )}
+      </div>
+
+      <div>
+        <label className="mb-2 block text-sm text-slate-300">
+          Assign Role
+        </label>
+
+        <select
+          value={formData.role}
+          onChange={(e) => {
+            setFormData((prev) => ({
+              ...prev,
+              role: e.target.value as UserRole,
+            }));
+            setApiError("");
+          }}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+        >
+          <option value="member">Member</option>
+          <option value="trainer">Trainer</option>
+          <option value="admin">Admin</option>
+        </select>
+
+        <p className="mt-2 text-xs text-slate-500">
+          Select the role that should be assigned to this user.
+        </p>
       </div>
     </AddEditModal>
   );
