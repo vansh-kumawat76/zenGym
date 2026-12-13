@@ -1,14 +1,63 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { isAxiosError } from "axios";
+import { motion, MotionConfig } from "motion/react";
+import {
+  ArrowLeft,
+  Check,
+  Dumbbell,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import api from "@/lib/axios";
 import cloudinaryImages from "@/lib/cloudinary-images";
 
 const BG_IMAGE = cloudinaryImages.about.image;
+
+const steps = [
+  {
+    label: "Email",
+    icon: Mail,
+    title: "Forgot Password?",
+    text: "Enter your registered email to receive a password reset OTP.",
+  },
+  {
+    label: "OTP",
+    icon: KeyRound,
+    title: "Verify OTP",
+    text: "Enter the 6-digit OTP sent to your email.",
+  },
+  {
+    label: "Reset",
+    icon: LockKeyhole,
+    title: "New Password",
+    text: "Set a strong new password and get back to training.",
+  },
+];
+
+const inputClass =
+  "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-500 hover:border-white/25 focus:border-white focus:bg-black/60 focus:ring-4 focus:ring-white/10 disabled:opacity-60";
+
+const labelClass =
+  "mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-300";
+
+const buttonClass =
+  "flex w-full items-center justify-center gap-2 rounded-xl bg-white py-4 text-sm font-black uppercase tracking-widest text-black shadow-lg shadow-white/10 transition hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
+
+const formMotion = {
+  initial: { opacity: 0, x: 30 },
+  animate: { opacity: 1, x: 0 },
+  transition: { duration: 0.35 },
+};
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -21,6 +70,10 @@ export default function ForgotPasswordPage() {
   const [otpVerified, setOtpVerified] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const step = otpVerified ? 2 : otpSent ? 1 : 0;
+  const { icon: StepIcon, title, text } = steps[step];
 
   const getErrorMessage = (error: unknown, fallback: string) => {
     if (isAxiosError(error)) {
@@ -30,9 +83,7 @@ export default function ForgotPasswordPage() {
     return fallback;
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  const sendOtp = async () => {
     if (!email.trim()) {
       toast.error("Please enter your email address.");
       return;
@@ -55,6 +106,11 @@ export default function ForgotPasswordPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    sendOtp();
   };
 
   const handleVerifyOtp = async (e: FormEvent<HTMLFormElement>) => {
@@ -101,7 +157,7 @@ export default function ForgotPasswordPage() {
     try {
       setLoading(true);
 
-      const { data } = await api.post("/api/auth/reset-password", {
+      await api.post("/api/auth/reset-password", {
         email,
         resetToken,
         password,
@@ -131,130 +187,229 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="fixed inset-0 z-50 flex overflow-y-auto bg-[#0b0806] p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div
-        className="fixed inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url("${BG_IMAGE}")` }}
-      />
+    <MotionConfig reducedMotion="user">
+      <main className="fixed inset-0 z-50 flex overflow-y-auto bg-zinc-950 p-4 text-white [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          className="fixed inset-0 bg-cover bg-center grayscale"
+          style={{ backgroundImage: `url("${BG_IMAGE}")` }}
+        />
+        <div className="fixed inset-0 bg-gradient-to-br from-black/90 via-black/70 to-black/85" />
 
-      <div className="fixed inset-0 bg-black/40" />
+        <motion.div
+          initial={{ opacity: 0, y: 40, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="relative m-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/70 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-8"
+        >
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-white to-transparent" />
 
-      <div className="relative m-auto w-full max-w-md rounded-2xl border border-white/10 bg-black/65 p-6 shadow-2xl backdrop-blur-md sm:p-8">
-        <h1 className="text-center text-2xl font-bold text-white">
-          Forgot Password?
-        </h1>
+          {/* Logo */}
+          <Link href="/" className="flex items-center justify-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-black">
+              <Dumbbell size={23} strokeWidth={2.5} />
+            </span>
+            <span className="text-xl font-black tracking-wider">
+              ZEN<span className="text-zinc-400">GYM</span>
+            </span>
+          </Link>
 
-        <p className="mt-2 text-center text-sm text-stone-400">
-          Enter your registered email to receive a password reset OTP.
-        </p>
+          {/* Step indicator */}
+          <ol className="mt-7 grid grid-cols-3 gap-2">
+            {steps.map(({ label }, index) => (
+              <li key={label} aria-current={index === step ? "step" : undefined}>
+                <div
+                  className={`h-1.5 rounded-full transition-colors duration-500 ${
+                    index <= step ? "bg-white" : "bg-white/15"
+                  }`}
+                />
+                <p
+                  className={`mt-2 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider ${
+                    index <= step ? "text-white" : "text-zinc-500"
+                  }`}
+                >
+                  {index < step && <Check size={12} />}
+                  {label}
+                </p>
+              </li>
+            ))}
+          </ol>
 
-        {/* Send OTP */}
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-stone-300">
-              Email Address
-            </label>
+          {/* Heading */}
+          <motion.div key={`head-${step}`} {...formMotion} className="mt-7">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/5">
+              <StepIcon size={26} />
+            </span>
+            <h1 className="mt-4 text-center text-3xl font-black uppercase italic tracking-tight">
+              {title}
+            </h1>
+            <p className="mt-2 text-center text-sm text-zinc-400">{text}</p>
+          </motion.div>
 
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter your registered email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={otpSent || loading}
-              required
-              className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white outline-none focus:border-amber-400 disabled:opacity-60"
-            />
+          {/* Step 1: Send OTP */}
+          {step === 0 && (
+            <motion.form
+              key="email"
+              {...formMotion}
+              onSubmit={handleSubmit}
+              className="mt-6 space-y-4"
+            >
+              <div>
+                <label htmlFor="email" className={labelClass}>
+                  Email Address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  placeholder="Enter your registered email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
+                  required
+                  className={inputClass}
+                />
+              </div>
+
+              <button type="submit" disabled={loading} className={buttonClass}>
+                {loading && <Loader2 size={18} className="animate-spin" />}
+                {loading ? "Sending OTP..." : "Send OTP"}
+              </button>
+            </motion.form>
+          )}
+
+          {/* Step 2: Verify OTP */}
+          {step === 1 && (
+            <motion.form
+              key="otp"
+              {...formMotion}
+              onSubmit={handleVerifyOtp}
+              className="mt-6 space-y-4"
+            >
+              <p className="break-all text-center text-sm font-semibold">
+                {email}
+              </p>
+
+              <div>
+                <label htmlFor="otp" className={labelClass}>
+                  Enter OTP
+                </label>
+                <input
+                  id="otp"
+                  type="text"
+                  name="otp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="••••••"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                  required
+                  className={`${inputClass} text-center !text-2xl font-bold tracking-[0.6em]`}
+                />
+              </div>
+
+              <button type="submit" disabled={loading} className={buttonClass}>
+                {loading && <Loader2 size={18} className="animate-spin" />}
+                {loading ? "Please wait..." : "Verify OTP"}
+              </button>
+
+              <div className="flex justify-between text-xs font-semibold text-zinc-400">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtp("");
+                  }}
+                  className="transition hover:text-white disabled:opacity-60"
+                >
+                  Change Email
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={sendOtp}
+                  className="transition hover:text-white disabled:opacity-60"
+                >
+                  Resend OTP
+                </button>
+              </div>
+            </motion.form>
+          )}
+
+          {/* Step 3: Reset Password */}
+          {step === 2 && (
+            <motion.form
+              key="reset"
+              {...formMotion}
+              onSubmit={handleResetPassword}
+              className="mt-6 space-y-4"
+            >
+              <div>
+                <label htmlFor="password" className={labelClass}>
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Enter new password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className={`${inputClass} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-white"
+                  >
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="confirmPassword" className={labelClass}>
+                  Confirm Password
+                </label>
+                <input
+                  id="confirmPassword"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className={inputClass}
+                />
+              </div>
+
+              <button type="submit" disabled={loading} className={buttonClass}>
+                {loading && <Loader2 size={18} className="animate-spin" />}
+                {loading ? "Resetting Password..." : "Reset Password"}
+              </button>
+            </motion.form>
+          )}
+
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <Link
+              href="/login"
+              className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-300 transition hover:text-white"
+            >
+              <ArrowLeft size={16} />
+              Back to Login
+            </Link>
+            <p className="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-500">
+              <ShieldCheck size={15} />
+              Secure password recovery
+            </p>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-amber-500 py-3 font-semibold text-black transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Sending OTP..." : "Send OTP"}
-          </button>
-        </form>
-
-        {/* Verify OTP */}
-        {otpSent && !otpVerified && (
-          <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-stone-300">
-                Enter OTP
-              </label>
-
-              <input
-                type="text"
-                name="otp"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="Enter 6-digit OTP"
-                maxLength={6}
-                value={otp}
-                onChange={(e) =>
-                  setOtp(e.target.value.replace(/\D/g, ""))
-                }
-                required
-                className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white outline-none focus:border-amber-400"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-orange-500 py-3 font-semibold text-black transition hover:bg-orange-400 disabled:opacity-60"
-            >
-              {loading ? "Verifying..." : "Verify OTP"}
-            </button>
-          </form>
-        )}
-
-        {/* Reset Password */}
-        {otpVerified && (
-          <form onSubmit={handleResetPassword} className="mt-5 space-y-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-stone-300">
-                New Password
-              </label>
-
-              <input
-                type="password"
-                autoComplete="new-password"
-                placeholder="Enter new password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white outline-none focus:border-amber-400"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-stone-300">
-                Confirm Password
-              </label>
-
-              <input
-                type="password"
-                autoComplete="new-password"
-                placeholder="Confirm new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-white outline-none focus:border-amber-400"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-amber-500 py-3 font-semibold text-black transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Resetting Password..." : "Reset Password"}
-            </button>
-          </form>
-        )}
-      </div>
-    </main>
+        </motion.div>
+      </main>
+    </MotionConfig>
   );
 }
