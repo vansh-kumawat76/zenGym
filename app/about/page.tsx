@@ -1,7 +1,7 @@
-
 "use client";
 
 import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import cloudinaryImages from "@/lib/cloudinary-images";
 
@@ -31,7 +31,6 @@ const PROGRAMS = [
     title: "Yoga & Mobility",
     text: "Recovery, flexibility, calm mind.",
     img: cloudinaryImages.programs.yoga,
-    tall: true,
   },
 ];
 
@@ -128,6 +127,11 @@ const reveal = {
   },
 };
 
+const stagger = (i: number) => ({
+  ...reveal,
+  transition: { ...reveal.transition, delay: i * 0.1 },
+});
+
 const Heading = ({
   title,
   sub,
@@ -147,8 +151,11 @@ const Heading = ({
 export default function GymSections({
   onJoin,
 }: {
-  onJoin: () => void;
+  onJoin?: () => void;
 }) {
+  const router = useRouter();
+  const handleJoin = onJoin ?? (() => router.push("/signup"));
+
   return (
     <div className="relative z-10 bg-[#07070a]">
       <Navbar />
@@ -156,7 +163,7 @@ export default function GymSections({
       {/* PROGRAMS */}
       <section
         id="programs"
-        className="mx-auto max-w-7xl px-6 py-24"
+        className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24"
       >
         <motion.div {...reveal}>
           <Heading
@@ -166,16 +173,18 @@ export default function GymSections({
         </motion.div>
 
         <div className="grid auto-rows-[260px] gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {PROGRAMS.map((p) => (
+          {PROGRAMS.map((p, i) => (
             <motion.article
               key={p.title}
-              {...reveal}
+              {...stagger(i)}
               className={`group relative overflow-hidden rounded-2xl bg-zinc-900 ${
                 p.tall ? "row-span-2" : ""
               }`}
             >
               <div
                 className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
+                role="img"
+                aria-label={p.title}
                 style={bgImg(p.img)}
               />
 
@@ -204,15 +213,17 @@ export default function GymSections({
           </motion.div>
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {TRAINERS.map((t) => (
+            {TRAINERS.map((t, i) => (
               <motion.div
                 key={t.name}
-                {...reveal}
+                {...stagger(i)}
                 className="group"
               >
                 <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-zinc-900">
                   <div
                     className="absolute inset-0 bg-cover bg-center grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
+                    role="img"
+                    aria-label={t.name}
                     style={bgImg(t.img)}
                   />
                 </div>
@@ -233,7 +244,7 @@ export default function GymSections({
       {/* PRICING */}
       <section
         id="pricing"
-        className="mx-auto max-w-7xl px-6 py-24"
+        className="scroll-mt-20 mx-auto max-w-7xl px-6 py-24"
       >
         <motion.div {...reveal}>
           <Heading
@@ -243,10 +254,10 @@ export default function GymSections({
         </motion.div>
 
         <div className="grid items-stretch gap-5 lg:grid-cols-3">
-          {PLANS.map((p) => (
+          {PLANS.map((p, i) => (
             <motion.div
               key={p.name}
-              {...reveal}
+              {...stagger(i)}
               className={`relative flex flex-col rounded-3xl p-8 ${
                 p.popular
                   ? "text-[var(--on-accent)] lg:-my-4"
@@ -305,7 +316,8 @@ export default function GymSections({
               </ul>
 
               <button
-                onClick={onJoin}
+                type="button"
+                onClick={handleJoin}
                 className={`mt-8 rounded-xl py-3.5 text-sm font-bold uppercase tracking-wider transition ${
                   p.popular
                     ? "bg-black text-white hover:bg-zinc-900"
@@ -330,10 +342,10 @@ export default function GymSections({
           </motion.div>
 
           <div className="grid gap-5 md:grid-cols-3">
-            {REVIEWS.map((r) => (
+            {REVIEWS.map((r, i) => (
               <motion.figure
                 key={r.n}
-                {...reveal}
+                {...stagger(i)}
                 className="rounded-2xl border border-white/10 bg-zinc-950 p-7"
               >
                 <blockquote className="text-lg leading-relaxed text-zinc-200">
@@ -379,7 +391,8 @@ export default function GymSections({
           </p>
 
           <button
-            onClick={onJoin}
+            type="button"
+            onClick={handleJoin}
             className="mt-9 rounded-xl px-10 py-4 text-sm font-bold uppercase tracking-wider text-[var(--on-accent)]"
             style={{
               backgroundImage:
