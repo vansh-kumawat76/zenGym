@@ -65,13 +65,13 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#050b16] px-4 py-8 text-white sm:px-6 lg:px-8">
+    <main className="relative h-dvh overflow-hidden bg-[#050b16] px-4 py-3 text-white sm:px-6 lg:px-6">
 
       {/* Background Effects */}
       <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-emerald-500/10 blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]" />
 
-      <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center">
+      <div className="relative mx-auto flex h-full max-w-6xl items-center">
 
         <div className="grid w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#0d1728] shadow-[0_25px_100px_rgba(0,0,0,0.45)] lg:grid-cols-2">
 
@@ -80,7 +80,7 @@ export default function LoginPage() {
             initial={{ opacity: 0, x: -35 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7 }}
-            className="relative hidden min-h-[650px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#102d2a] via-[#10251f] to-[#07121e] p-12 lg:flex"
+            className="relative hidden min-h-0 h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#102d2a] via-[#10251f] to-[#07121e] p-12 lg:flex"
           >
             {/* Decorative Circles */}
             <div className="absolute -right-32 top-20 h-96 w-96 rounded-full border border-emerald-400/10" />
