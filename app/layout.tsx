@@ -1,10 +1,15 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import GoogleProvider from "@/components/providers/GoogleProvider";
+
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -14,7 +19,6 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://zengym.onrender.com"),
@@ -30,8 +34,8 @@ export const metadata: Metadata = {
   applicationName: "ZenGym",
 
   verification: {
-  google: "IxQFHWbZtxaStEUi4Z-MIL4Yaqj8CG27ReqYGa07c20",
-},
+    google: "IxQFHWbZtxaStEUi4Z-MIL4Yaqj8CG27ReqYGa07c20",
+  },
 
   openGraph: {
     title: "ZenGym | Fitness & Gym",
@@ -48,7 +52,6 @@ export const metadata: Metadata = {
   },
 };
 
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -57,16 +60,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <GoogleProvider>
- {children}
+          {children}
         </GoogleProvider>
- 
-  {/* {children} */}
-  <ToastContainer
-  position="top-right"
-  autoClose={3000}
-  theme="dark"
-/>
-</body>
+
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          theme="dark"
+        />
+
+        {GA_ID && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+              strategy="afterInteractive"
+            />
+
+            <Script
+              id="google-analytics"
+              strategy="afterInteractive"
+            >
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){window.dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${GA_ID}');
+              `}
+            </Script>
+          </>
+        )}
+      </body>
     </html>
   );
 }
