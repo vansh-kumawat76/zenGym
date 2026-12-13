@@ -11,6 +11,7 @@ import { toast } from "react-toastify";
 import { isAxiosError } from "axios";
 import { z } from "zod";
 import { motion, MotionConfig, type Variants } from "motion/react";
+import { GoogleLogin } from "@react-oauth/google";
 import {
   Dumbbell,
   Mail,
@@ -82,9 +83,39 @@ export default function LoginPage() {
     } catch (error) {
       if (isAxiosError(error)) {
         toast.error(
-          error.response?.data?.message ||
-            "Unable to login. Please try again."
+          error.response?.data?.message || "Unable to login. Please try again.",
         );
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    }
+  };
+
+  const handleGoogleSuccess = async (credential: string) => {
+    try {
+      const response = await api.post("/api/auth/google", {
+        credential,
+      });
+
+      toast.success(response.data.message || "Google login successful!");
+
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      if (isAxiosError(error)) {
+        const message = error.response?.data?.message;
+
+        if (error.response?.status === 404) {
+          toast.error(message || "Please sign up first.");
+
+          setTimeout(() => {
+            router.push("/signup");
+          }, 1800);
+
+          return;
+        }
+
+        toast.error(message || "Google login failed. Please try again.");
       } else {
         toast.error("Something went wrong. Please try again.");
       }
@@ -174,8 +205,8 @@ export default function LoginPage() {
               variants={item}
               className="mt-6 max-w-md text-base leading-7 text-zinc-300"
             >
-              Har rep count karta hai. Login karo aur apni fitness journey
-              wahin se shuru karo jahan chhodi thi.
+              Har rep count karta hai. Login karo aur apni fitness journey wahin
+              se shuru karo jahan chhodi thi.
             </motion.p>
 
             <motion.div
@@ -281,7 +312,9 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                       className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-white"
                     >
                       {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
@@ -327,6 +360,36 @@ export default function LoginPage() {
                   </motion.button>
                 </motion.div>
               </form>
+
+              <motion.div variants={item} className="mt-6">
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
+                    Or continue with
+                  </span>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+
+                <div className="flex justify-center">
+                  <GoogleLogin
+                    onSuccess={(credentialResponse) => {
+                      if (credentialResponse.credential) {
+                        handleGoogleSuccess(credentialResponse.credential);
+                      } else {
+                        toast.error("Google authentication failed.");
+                      }
+                    }}
+                    onError={() => {
+                      toast.error("Google login failed. Please try again.");
+                    }}
+                    theme="filled_black"
+                    shape="pill"
+                    size="large"
+                    text="continue_with"
+                    width="320"
+                  />
+                </div>
+              </motion.div>
 
               <motion.p
                 variants={item}
