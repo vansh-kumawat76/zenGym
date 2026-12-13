@@ -222,7 +222,7 @@ export default function Home() {
           <img
             ref={heroImageRef}
             src={cloudinaryImages.home.image}
-            alt="ZenGym female athlete training"
+            alt="Athlete training at ZenGym gym to build strength and fitness"
             className="hero-image h-full w-full scale-105 object-cover object-center"
           />
         </div>
@@ -397,7 +397,7 @@ export default function Home() {
               >
                 <img
                   src={image}
-                  alt={title}
+                  alt={`${title} fitness training program at ZenGym`}
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
 
@@ -524,7 +524,12 @@ export default function Home() {
               >
                 <img
                   src={src}
-                  alt={`ZenGym gallery ${index + 1}`}
+                  alt={[
+  "Yoga and flexibility training at ZenGym",
+  "Gym fitness and strength training at ZenGym",
+  "Personal fitness training at ZenGym",
+  "Workout equipment and exercise training at ZenGym",
+][index]}
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
 
@@ -630,7 +635,7 @@ export default function Home() {
       <section className="relative isolate overflow-hidden px-5 py-28 text-center sm:px-10 lg:py-40">
         <img
           src={cloudinaryImages.home.hero}
-          alt="ZenGym fitness training"
+          alt="ZenGym gym workout environment and fitness training"
           className="absolute inset-0 -z-20 h-full w-full object-cover"
         />
 
