@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -11,7 +10,7 @@ import api from "@/lib/axios";
 import { toast } from "react-toastify";
 import { isAxiosError } from "axios";
 import { z } from "zod";
-import { motion } from "motion/react";
+import { motion, MotionConfig, type Variants } from "motion/react";
 import {
   Dumbbell,
   Mail,
@@ -20,11 +19,39 @@ import {
   EyeOff,
   ArrowRight,
   ShieldCheck,
-  Activity,
-  Zap,
+  Flame,
+  Timer,
+  Trophy,
+  Loader2,
 } from "lucide-react";
 
 type LoginFormData = z.infer<typeof loginSchema>;
+
+// Apni photo lagani ho to use public/images/ me daalo aur yahan "/images/gym.jpg" likho
+const BG_IMAGE =
+  "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1920&q=80";
+
+const container: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.1, delayChildren: 0.15 } },
+};
+
+const item: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" } },
+};
+
+const highlights = [
+  { icon: Dumbbell, title: "Strength", text: "Train heavy" },
+  { icon: Timer, title: "Discipline", text: "Show up daily" },
+  { icon: Trophy, title: "Results", text: "Break records" },
+];
+
+const inputClass =
+  "w-full rounded-xl border border-white/10 bg-black/40 py-3.5 pl-12 text-sm text-white outline-none transition placeholder:text-zinc-500 hover:border-white/25 focus:border-white focus:bg-black/60 focus:ring-4 focus:ring-white/10 autofill:shadow-[inset_0_0_0_1000px_#18181b] autofill:[-webkit-text-fill-color:#fff]";
+
+const iconClass =
+  "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 transition group-focus-within:text-white";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -65,255 +92,270 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative h-dvh overflow-hidden bg-[#050b16] px-4 py-3 text-white sm:px-6 lg:px-6">
+    <MotionConfig reducedMotion="user">
+      <main className="relative flex min-h-dvh flex-col overflow-hidden bg-zinc-950 text-white">
+        {/* Gym photo background with slow zoom */}
+        <motion.div
+          aria-hidden
+          className="absolute inset-0 bg-cover bg-center grayscale"
+          style={{ backgroundImage: `url(${BG_IMAGE})` }}
+          initial={{ scale: 1 }}
+          animate={{ scale: 1.12 }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            repeatType: "reverse",
+            ease: "linear",
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/75 to-black/55" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/50" />
 
-      {/* Background Effects */}
-      <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-emerald-500/10 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]" />
-
-      <div className="relative mx-auto flex h-full max-w-6xl items-center">
-
-        <div className="grid w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#0d1728] shadow-[0_25px_100px_rgba(0,0,0,0.45)] lg:grid-cols-2">
-
-          {/* LEFT BRANDING SECTION */}
-          <motion.section
-            initial={{ opacity: 0, x: -35 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7 }}
-            className="relative hidden min-h-0 h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#102d2a] via-[#10251f] to-[#07121e] p-12 lg:flex"
-          >
-            {/* Decorative Circles */}
-            <div className="absolute -right-32 top-20 h-96 w-96 rounded-full border border-emerald-400/10" />
-            <div className="absolute -right-20 top-32 h-72 w-72 rounded-full border border-emerald-400/10" />
-            <div className="absolute -right-8 top-44 h-48 w-48 rounded-full border border-emerald-400/10" />
-
-            <div className="absolute right-10 top-24 h-64 w-64 rounded-full bg-emerald-400/10 blur-[90px]" />
-
-            {/* Logo */}
-            <Link href="/" className="relative z-10 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20">
-                <Dumbbell size={27} strokeWidth={2.5} />
-              </div>
-
-              <div>
-                <h2 className="text-2xl font-black tracking-wider">
-                  ZEN<span className="text-emerald-400">GYM</span>
-                </h2>
-                <p className="text-[10px] font-medium tracking-[3px] text-slate-400">
-                  FITNESS REDEFINED
-                </p>
-              </div>
-            </Link>
-
-            {/* Main Content */}
-            <div className="relative z-10 my-12">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                <Zap size={14} />
-                Your Fitness Journey Starts Here
-              </div>
-
-              <h1 className="max-w-lg text-5xl font-black leading-[1.15] tracking-tight xl:text-6xl">
-                BUILD YOUR
-                <br />
-                <span className="text-emerald-400">STRONGER</span>
-                <br />
-                SELF.
-              </h1>
-
-              <p className="mt-6 max-w-md text-base leading-7 text-slate-300">
-                Your goals. Your discipline. Your transformation.
-                Take the next step towards a healthier and stronger you
-                with ZenGym.
+        {/* Header */}
+        <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-3">
+            <motion.div
+              whileHover={{ rotate: -20, scale: 1.08 }}
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-black"
+            >
+              <Dumbbell size={25} strokeWidth={2.5} />
+            </motion.div>
+            <div>
+              <p className="text-xl font-black tracking-wider">
+                ZEN<span className="text-zinc-400">GYM</span>
               </p>
-
-              {/* Feature Cards */}
-              <div className="mt-10 grid max-w-md grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
-                  <Activity className="mb-3 text-emerald-400" size={25} />
-                  <h3 className="font-bold">Track Progress</h3>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Stay focused on your goals.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
-                  <ShieldCheck className="mb-3 text-emerald-400" size={25} />
-                  <h3 className="font-bold">Your Account</h3>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Your fitness journey, securely.
-                  </p>
-                </div>
-              </div>
+              <p className="text-[10px] tracking-[3px] text-zinc-400">
+                FITNESS REDEFINED
+              </p>
             </div>
+          </Link>
 
-            <p className="relative z-10 text-xs text-slate-500">
-              © 2026 ZenGym. All rights reserved.
-            </p>
+          <Link
+            href="/signup"
+            className="rounded-full border border-white/20 px-5 py-2 text-sm font-semibold backdrop-blur-sm transition hover:bg-white hover:text-black"
+          >
+            Join Now
+          </Link>
+        </header>
+
+        {/* Content */}
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-5 py-6 sm:px-8 lg:grid-cols-[1.15fr_0.85fr]">
+          {/* Left side */}
+          <motion.section
+            variants={container}
+            initial="hidden"
+            animate="show"
+            className="hidden lg:block"
+          >
+            <motion.div
+              variants={item}
+              className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold uppercase tracking-[2px] text-zinc-200 backdrop-blur-sm"
+            >
+              <Flame size={15} />
+              No Excuses
+            </motion.div>
+
+            <h1 className="text-6xl font-black uppercase italic leading-[0.95] tracking-tight xl:text-7xl">
+              <motion.span variants={item} className="block">
+                Train Hard.
+              </motion.span>
+              <motion.span
+                variants={item}
+                className="block text-transparent [-webkit-text-stroke:2px_white]"
+              >
+                Stay Strong.
+              </motion.span>
+              <motion.span variants={item} className="block text-zinc-400">
+                Be Unstoppable.
+              </motion.span>
+            </h1>
+
+            <motion.p
+              variants={item}
+              className="mt-6 max-w-md text-base leading-7 text-zinc-300"
+            >
+              Har rep count karta hai. Login karo aur apni fitness journey
+              wahin se shuru karo jahan chhodi thi.
+            </motion.p>
+
+            <motion.div
+              variants={item}
+              className="mt-8 grid max-w-xl grid-cols-3 gap-3"
+            >
+              {highlights.map(({ icon: Icon, title, text }) => (
+                <motion.div
+                  key={title}
+                  whileHover={{ y: -6 }}
+                  className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition-colors hover:border-white/40"
+                >
+                  <Icon size={24} className="mb-3" />
+                  <p className="text-sm font-bold uppercase">{title}</p>
+                  <p className="mt-1 text-xs text-zinc-400">{text}</p>
+                </motion.div>
+              ))}
+            </motion.div>
           </motion.section>
 
-          {/* RIGHT LOGIN SECTION */}
+          {/* Login card */}
           <motion.section
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-14"
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
+            className="relative mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/70 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-8 lg:mr-0"
           >
-            <div className="w-full max-w-md">
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-white to-transparent" />
 
-              {/* Mobile Logo */}
-              <Link
-                href="/"
-                className="mb-10 flex items-center justify-center gap-3 lg:hidden"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400 text-slate-950">
-                  <Dumbbell size={25} />
-                </div>
-                <h2 className="text-2xl font-black tracking-wider">
-                  ZEN<span className="text-emerald-400">GYM</span>
-                </h2>
-              </Link>
-
-              {/* Heading */}
-              <div className="mb-9">
-                <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-400">
-                  <LockKeyhole size={23} />
-                </div>
-
-                <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <motion.div variants={container} initial="hidden" animate="show">
+              <motion.div variants={item} className="mb-7">
+                <h2 className="text-3xl font-black uppercase italic tracking-tight">
                   Welcome Back
                 </h2>
-
-                <p className="mt-3 text-sm leading-6 text-slate-400">
-                  Sign in to your ZenGym account and continue
-                  your fitness journey.
+                <p className="mt-2 text-sm text-zinc-400">
+                  Sign in karo aur aaj ka workout start karo.
                 </p>
-              </div>
+              </motion.div>
 
-              {/* Login Form */}
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                noValidate
+                className="space-y-5"
+              >
                 {/* Email */}
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-200">
+                <motion.div variants={item}>
+                  <label
+                    htmlFor="email"
+                    className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-300"
+                  >
                     Email Address
                   </label>
-
                   <div className="group relative">
-                    <Mail
-                      size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-emerald-400"
-                    />
-
+                    <Mail size={19} className={iconClass} />
                     <input
+                      id="email"
                       type="email"
                       autoComplete="email"
                       placeholder="Enter your email"
+                      aria-invalid={!!errors.email}
                       {...register("email")}
-                      className="w-full rounded-xl border border-slate-700/80 bg-[#172438] py-4 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-500 hover:border-slate-600 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-400/10"
+                      className={`${inputClass} pr-4`}
                     />
                   </div>
-
                   {errors.email && (
-                    <p className="mt-2 text-xs font-medium text-red-400">
+                    <motion.p
+                      initial={{ x: -8 }}
+                      animate={{ x: [-8, 8, -5, 5, 0] }}
+                      className="mt-2 text-xs font-medium text-red-400"
+                    >
                       {errors.email.message}
-                    </p>
+                    </motion.p>
                   )}
-                </div>
+                </motion.div>
 
                 {/* Password */}
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-200">
-                    Password
-                  </label>
-
+                <motion.div variants={item}>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label
+                      htmlFor="password"
+                      className="text-xs font-bold uppercase tracking-wider text-zinc-300"
+                    >
+                      Password
+                    </label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs font-semibold text-zinc-400 transition hover:text-white"
+                    >
+                      Forgot Password?
+                    </Link>
+                  </div>
                   <div className="group relative">
-                    <LockKeyhole
-                      size={19}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-emerald-400"
-                    />
-
+                    <LockKeyhole size={19} className={iconClass} />
                     <input
+                      id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       placeholder="Enter your password"
+                      aria-invalid={!!errors.password}
                       {...register("password")}
-                      className="w-full rounded-xl border border-slate-700/80 bg-[#172438] py-4 pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-500 hover:border-slate-600 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-400/10"
+                      className={`${inputClass} pr-12`}
                     />
-
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
+                      onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-emerald-400"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-white"
                     >
-                      {showPassword ? (
-                        <EyeOff size={19} />
-                      ) : (
-                        <Eye size={19} />
-                      )}
+                      {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                     </button>
                   </div>
-
                   {errors.password && (
-                    <p className="mt-2 text-xs font-medium text-red-400">
+                    <motion.p
+                      initial={{ x: -8 }}
+                      animate={{ x: [-8, 8, -5, 5, 0] }}
+                      className="mt-2 text-xs font-medium text-red-400"
+                    >
                       {errors.password.message}
-                    </p>
+                    </motion.p>
                   )}
-                </div>
+                </motion.div>
 
-                {/* Forgot Password */}
-                <div className="flex justify-end">
-                  <Link
-                    href="/forgot-password"
-                    className="text-sm font-semibold text-emerald-400 transition hover:text-emerald-300"
+                {/* Submit */}
+                <motion.div variants={item}>
+                  <motion.button
+                    type="submit"
+                    disabled={isSubmitting}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-xl bg-white py-4 text-sm font-black uppercase tracking-widest text-black shadow-lg shadow-white/10 transition disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Forgot Password?
-                  </Link>
-                </div>
+                    {/* Shine effect on hover */}
+                    <span className="absolute inset-y-0 -left-1/3 w-1/4 -skew-x-12 bg-zinc-400/40 transition-all duration-700 group-hover:left-[120%]" />
 
-                {/* Submit Button */}
-                <motion.button
-                  type="submit"
-                  disabled={isSubmitting}
-                  whileHover={{ scale: 1.015 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="group flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 py-4 font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:shadow-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isSubmitting ? "Logging in..." : "Login to Account"}
-
-                  {!isSubmitting && (
-                    <ArrowRight
-                      size={19}
-                      className="transition-transform group-hover:translate-x-1"
-                    />
-                  )}
-                </motion.button>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 size={19} className="animate-spin" />
+                        Logging in...
+                      </>
+                    ) : (
+                      <>
+                        Let&apos;s Lift
+                        <ArrowRight
+                          size={19}
+                          className="transition-transform group-hover:translate-x-1"
+                        />
+                      </>
+                    )}
+                  </motion.button>
+                </motion.div>
               </form>
 
-              {/* Signup */}
-              <div className="mt-8 text-center">
-                <p className="text-sm text-slate-400">
-                  Don't have an account?{" "}
-                  <Link
-                    href="/signup"
-                    className="font-bold text-emerald-400 transition hover:text-emerald-300"
-                  >
-                    Create Account
-                  </Link>
-                </p>
-              </div>
+              <motion.p
+                variants={item}
+                className="mt-6 text-center text-sm text-zinc-400"
+              >
+                Don&apos;t have an account?{" "}
+                <Link
+                  href="/signup"
+                  className="font-bold text-white underline-offset-4 hover:underline"
+                >
+                  Create Account
+                </Link>
+              </motion.p>
 
-              {/* Bottom Note */}
-              <div className="mt-10 flex items-center justify-center gap-2 border-t border-white/5 pt-6 text-xs text-slate-500">
-                <ShieldCheck size={15} className="text-emerald-400" />
+              <motion.div
+                variants={item}
+                className="mt-6 flex items-center justify-center gap-2 border-t border-white/10 pt-5 text-xs text-zinc-500"
+              >
+                <ShieldCheck size={15} />
                 Your account is protected with secure authentication.
-              </div>
-
-            </div>
+              </motion.div>
+            </motion.div>
           </motion.section>
-
         </div>
-      </div>
-    </main>
+
+        <footer className="relative z-10 pb-3 text-center text-xs text-zinc-500">
+          © ZenGym. All rights reserved.
+        </footer>
+      </main>
+    </MotionConfig>
   );
 }
