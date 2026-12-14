@@ -20,6 +20,27 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://zengym.onrender.com/#organization",
+      name: "ZenGym",
+      url: "https://zengym.onrender.com",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://zengym.onrender.com/#website",
+      name: "ZenGym",
+      url: "https://zengym.onrender.com",
+      publisher: {
+        "@id": "https://zengym.onrender.com/#organization",
+      },
+    },
+  ],
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://zengym.onrender.com"),
 
@@ -59,6 +80,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData),
+          }}
+        />
+
         <GoogleProvider>
           {children}
         </GoogleProvider>
