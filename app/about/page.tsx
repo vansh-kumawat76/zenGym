@@ -62,11 +62,7 @@ const PLANS = [
     name: "Starter",
     price: "999",
     per: "/month",
-    feats: [
-      "Gym floor access",
-      "Locker room",
-      "1 fitness assessment",
-    ],
+    feats: ["Gym floor access", "Locker room", "1 fitness assessment"],
   },
   {
     name: "Pro",
@@ -132,13 +128,7 @@ const stagger = (i: number) => ({
   transition: { ...reveal.transition, delay: i * 0.1 },
 });
 
-const Heading = ({
-  title,
-  sub,
-}: {
-  title: string;
-  sub: string;
-}) => (
+const Heading = ({ title, sub }: { title: string; sub: string }) => (
   <div className="mb-12 max-w-2xl">
     <h2 className="text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
       {title}
@@ -148,11 +138,7 @@ const Heading = ({
   </div>
 );
 
-export default function GymSections({
-  onJoin,
-}: {
-  onJoin?: () => void;
-}) {
+export default function GymSections({ onJoin }: { onJoin?: () => void }) {
   const router = useRouter();
   const handleJoin = onJoin ?? (() => router.push("/signup"));
 
@@ -181,21 +167,21 @@ export default function GymSections({
                 p.tall ? "row-span-2" : ""
               }`}
             >
-              <div
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                role="img"
-                aria-label={`${p.title} fitness training program at ZenGym`}
-                style={bgImg(p.img)}
+              <img
+                src={p.img}
+                alt={`${p.title} fitness training program at ZenGym`}
+                loading={i === 0 ? "eager" : "lazy"}
+                fetchPriority={i === 0 ? "high" : "auto"}
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-110"
               />
 
-              <div className="absolute inset-x-0 bottom-0 p-6">
-                <h3 className="text-2xl font-black uppercase">
-                  {p.title}
-                </h3>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#07070a]/35 to-[#07070a]/5 pointer-events-none" />
 
-                <p className="mt-1 max-w-xs text-sm text-zinc-300">
-                  {p.text}
-                </p>
+              <div className="absolute inset-x-0 bottom-0 p-6">
+                <h3 className="text-2xl font-black uppercase">{p.title}</h3>
+
+                <p className="mt-1 max-w-xs text-sm text-zinc-300">{p.text}</p>
               </div>
             </motion.article>
           ))}
@@ -214,11 +200,7 @@ export default function GymSections({
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {TRAINERS.map((t, i) => (
-              <motion.div
-                key={t.name}
-                {...stagger(i)}
-                className="group"
-              >
+              <motion.div key={t.name} {...stagger(i)} className="group">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-zinc-900">
                   <div
                     className="absolute inset-0 bg-cover bg-center grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
@@ -228,13 +210,9 @@ export default function GymSections({
                   />
                 </div>
 
-                <h3 className="mt-4 text-lg font-bold">
-                  {t.name}
-                </h3>
+                <h3 className="mt-4 text-lg font-bold">{t.name}</h3>
 
-                <p className="text-sm text-[var(--accent)]">
-                  {t.role}
-                </p>
+                <p className="text-sm text-[var(--accent)]">{t.role}</p>
               </motion.div>
             ))}
           </div>
@@ -282,15 +260,11 @@ export default function GymSections({
               <h3 className="text-xl font-bold">{p.name}</h3>
 
               <p className="mt-6 flex items-end gap-1">
-                <span className="text-5xl font-black">
-                  ₹{p.price}
-                </span>
+                <span className="text-5xl font-black">₹{p.price}</span>
 
                 <span
                   className={
-                    p.popular
-                      ? "pb-1 opacity-70"
-                      : "pb-1 text-zinc-500"
+                    p.popular ? "pb-1 opacity-70" : "pb-1 text-zinc-500"
                   }
                 >
                   {p.per}
@@ -364,13 +338,9 @@ export default function GymSections({
                   </span>
 
                   <span>
-                    <span className="block text-sm font-bold">
-                      {r.n}
-                    </span>
+                    <span className="block text-sm font-bold">{r.n}</span>
 
-                    <span className="text-xs text-zinc-500">
-                      {r.t}
-                    </span>
+                    <span className="text-xs text-zinc-500">{r.t}</span>
                   </span>
                 </figcaption>
               </motion.figure>
