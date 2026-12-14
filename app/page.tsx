@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -110,7 +109,7 @@ export default function Home() {
       gsap.fromTo(
         ".hero-label",
         { opacity: 0, y: 25 },
-        { opacity: 1, y: 0, duration: 0.8, delay: 0.2 }
+        { opacity: 1, y: 0, duration: 0.8, delay: 0.2 },
       );
 
       gsap.fromTo(
@@ -124,7 +123,7 @@ export default function Home() {
           stagger: 0.15,
           ease: "power4.out",
           delay: 0.35,
-        }
+        },
       );
 
       gsap.fromTo(
@@ -136,7 +135,7 @@ export default function Home() {
           duration: 0.9,
           stagger: 0.2,
           delay: 0.8,
-        }
+        },
       );
 
       gsap.fromTo(
@@ -146,7 +145,7 @@ export default function Home() {
           scale: 1,
           duration: 2,
           ease: "power3.out",
-        }
+        },
       );
 
       if (heroImageRef.current && heroRef.current) {
@@ -176,7 +175,7 @@ export default function Home() {
               start: "top 88%",
               once: true,
             },
-          }
+          },
         );
       });
 
@@ -197,7 +196,7 @@ export default function Home() {
               start: "top 82%",
               once: true,
             },
-          }
+          },
         );
       });
     }, pageRef);
@@ -223,6 +222,9 @@ export default function Home() {
             ref={heroImageRef}
             src={cloudinaryImages.home.image}
             alt="Athlete training at ZenGym gym to build strength and fitness"
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
             className="hero-image h-full w-full scale-105 object-cover object-center"
           />
         </div>
@@ -242,18 +244,16 @@ export default function Home() {
               </span>
             </div>
 
-           <h1 className="hero-title text-[clamp(2.8rem,6vw,6rem)] font-black uppercase leading-[0.95] tracking-[-0.065em]">
-  <span className="block">Build Your</span>
-  <span className="mt-2 block text-orange-500">
-    Stronger
-  </span>
-  <span className="mt-2 block">Self.</span>
-</h1>
+            <h1 className="hero-title text-[clamp(2.8rem,6vw,6rem)] font-black uppercase leading-[0.95] tracking-[-0.065em]">
+              <span className="block">Build Your</span>
+              <span className="mt-2 block text-orange-500">Stronger</span>
+              <span className="mt-2 block">Self.</span>
+            </h1>
 
             <p className="hero-description mt-9 max-w-xl text-sm leading-8 text-zinc-300 sm:text-base lg:text-lg">
-              Train with purpose. Push beyond limits. Build a stronger body
-              and a sharper mindset with ZenGym. Your transformation starts
-              with one decision.
+              Train with purpose. Push beyond limits. Build a stronger body and
+              a sharper mindset with ZenGym. Your transformation starts with one
+              decision.
             </p>
 
             <div className="hero-actions mt-10 flex flex-wrap items-center gap-4">
@@ -398,6 +398,8 @@ export default function Home() {
                 <img
                   src={image}
                   alt={`${title} fitness training program at ZenGym`}
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
 
@@ -418,9 +420,7 @@ export default function Home() {
                     {title}
                   </h3>
 
-                  <p className="mt-3 text-sm leading-6 text-zinc-300">
-                    {text}
-                  </p>
+                  <p className="mt-3 text-sm leading-6 text-zinc-300">{text}</p>
 
                   <div className="mt-6 flex items-center justify-between border-t border-white/20 pt-4">
                     <span className="text-[10px] font-bold uppercase tracking-[3px]">
@@ -467,7 +467,7 @@ export default function Home() {
               preload="metadata"
               className="h-[320px] w-full object-cover sm:h-[450px] lg:h-[600px]"
             >
-              <source src="/videos/unisexGym.mp4" type="video/mp4" />
+              <source src="/videos/unisexGym.webm" type="video/webm" />
             </video>
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/10" />
@@ -502,8 +502,8 @@ export default function Home() {
             </h2>
 
             <p className="mt-5 max-w-xl text-sm leading-7 text-zinc-400">
-              A place where hard work meets determination and every day
-              brings new possibilities.
+              A place where hard work meets determination and every day brings
+              new possibilities.
             </p>
           </div>
 
@@ -524,12 +524,16 @@ export default function Home() {
               >
                 <img
                   src={src}
-                  alt={[
-  "Yoga and flexibility training at ZenGym",
-  "Gym fitness and strength training at ZenGym",
-  "Personal fitness training at ZenGym",
-  "Workout equipment and exercise training at ZenGym",
-][index]}
+                  alt={
+                    [
+                      "Yoga and flexibility training at ZenGym",
+                      "Gym fitness and strength training at ZenGym",
+                      "Personal fitness training at ZenGym",
+                      "Workout equipment and exercise training at ZenGym",
+                    ][index]
+                  }
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
 
@@ -560,10 +564,7 @@ export default function Home() {
             </h2>
           </div>
 
-          <div
-            data-stagger
-            className="grid gap-5 md:grid-cols-3"
-          >
+          <div data-stagger className="grid gap-5 md:grid-cols-3">
             {features.map(({ title, text, Icon, number }) => (
               <motion.div
                 key={title}
@@ -582,13 +583,9 @@ export default function Home() {
                   />
                 </div>
 
-                <h3 className="mt-12 text-2xl font-black uppercase">
-                  {title}
-                </h3>
+                <h3 className="mt-12 text-2xl font-black uppercase">{title}</h3>
 
-                <p className="mt-4 text-sm leading-7 text-zinc-400">
-                  {text}
-                </p>
+                <p className="mt-4 text-sm leading-7 text-zinc-400">{text}</p>
 
                 <div className="mt-8 h-px w-full bg-white/10 transition-colors group-hover:bg-orange-500/70" />
               </motion.div>
@@ -636,6 +633,8 @@ export default function Home() {
         <img
           src={cloudinaryImages.home.hero}
           alt="ZenGym gym workout environment and fitness training"
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 -z-20 h-full w-full object-cover"
         />
 
@@ -657,8 +656,8 @@ export default function Home() {
           </h2>
 
           <p className="mx-auto mt-8 max-w-xl text-sm leading-8 text-zinc-300 sm:text-base">
-            Stop waiting for the perfect moment. Start today and become
-            the strongest version of yourself.
+            Stop waiting for the perfect moment. Start today and become the
+            strongest version of yourself.
           </p>
 
           <Link
