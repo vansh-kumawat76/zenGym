@@ -77,7 +77,7 @@ export default function TrainersPage() {
         <div className="absolute inset-0">
           <Image
             src={cloudinaryImages.home.hero}
-            alt="ZenGym professional training"
+            alt="Professional gym training and fitness coaching at ZenGym"
             fill
             priority
             unoptimized
@@ -260,7 +260,7 @@ export default function TrainersPage() {
                   <div className="relative h-[330px] overflow-hidden bg-[#191919]">
                     <Image
                       src={trainerImages[index % trainerImages.length]}
-                      alt={trainer.name}
+                     alt={`${trainer.name} - ${trainer.specialization} fitness trainer at ZenGym`}
                       fill
                       unoptimized
                       className="object-cover object-top transition duration-700 group-hover:scale-110"
@@ -325,7 +325,7 @@ export default function TrainersPage() {
         <div className="absolute inset-0">
           <Image
             src={cloudinaryImages.home.image}
-            alt="ZenGym fitness equipment"
+           alt="Gym workout environment and fitness training equipment at ZenGym"
             fill
             unoptimized
             className="object-cover opacity-25"

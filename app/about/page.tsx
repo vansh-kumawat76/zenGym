@@ -184,7 +184,7 @@ export default function GymSections({
               <div
                 className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
                 role="img"
-                aria-label={p.title}
+                aria-label={`${p.title} fitness training program at ZenGym`}
                 style={bgImg(p.img)}
               />
 
@@ -223,7 +223,7 @@ export default function GymSections({
                   <div
                     className="absolute inset-0 bg-cover bg-center grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
                     role="img"
-                    aria-label={t.name}
+                    aria-label={`${t.name} - ${t.role} at ZenGym`}
                     style={bgImg(t.img)}
                   />
                 </div>

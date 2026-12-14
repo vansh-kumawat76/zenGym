@@ -202,7 +202,7 @@ export default function MembershipPage() {
         <section className="relative isolate flex min-h-[68vh] items-center overflow-hidden px-5 pb-20 pt-32 sm:px-10 lg:min-h-[75vh] lg:px-16">
           <img
             src={cloudinaryImages.home.hero}
-            alt="ZenGym fitness training"
+            alt="ZenGym gym membership and professional fitness training"
             className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
           />
 
@@ -505,7 +505,7 @@ export default function MembershipPage() {
         <section className="relative isolate overflow-hidden px-5 py-24 text-center sm:px-10 lg:py-32">
           <img
             src={cloudinaryImages.home.image}
-            alt="ZenGym fitness"
+            alt="ZenGym gym environment for strength training and fitness"
             className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
           />
 
