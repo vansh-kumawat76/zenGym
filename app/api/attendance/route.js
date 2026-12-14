@@ -4,7 +4,6 @@ import { NextResponse } from "next/server";
 import Attendance from "@/models/Attendance";
 import {requirePermission} from "@/lib/auth"
 import Member from "@/models/Member";
-import { success } from "zod";
 
 
 export async function GET(request) {

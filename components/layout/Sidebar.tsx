@@ -22,6 +22,7 @@ import {
   BarChart3,
   LogOut,
   Loader2,
+  Mail
 } from "lucide-react";
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
@@ -51,6 +52,7 @@ const menu = [
       { label: "Diet Plans", href: "/dashboard/diet-plans", icon: Utensils },
       { label: "Progress Tracking", href: "/dashboard/progress", icon: TrendingUp },
       { label: "Reports & Analytics", href: "/dashboard/reports", icon: BarChart3 },
+      { label: "Contact Messages", href: "/dashboard/contacts", icon: Mail },
     ],
   },
   {
