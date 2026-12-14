@@ -7,7 +7,7 @@ import { toast } from "react-toastify";
 import { motion } from "motion/react";
 import { Mail, MapPin, Phone, Send, MessageCircle } from "lucide-react";
 import contactSchema from "@/lib/validations/contactSchema";
-
+import Link from "next/link";
 type ContactFormData = {
   name: string;
   email: string;
@@ -121,6 +121,12 @@ export default function ContactPage() {
             Have questions about memberships, training programs, or your
             fitness journey? We&apos;re here to help.
           </p>
+          <Link
+  href="/"
+  className="mt-8 inline-flex items-center gap-2 rounded-xl border border-orange-500/40 px-6 py-3 text-sm font-bold text-orange-500 transition hover:bg-orange-500 hover:text-black"
+>
+  ← Back to Home
+</Link>
         </motion.div>
       </section>
 
