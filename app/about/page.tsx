@@ -162,7 +162,6 @@ export default function GymSections({ onJoin }: { onJoin?: () => void }) {
           {PROGRAMS.map((p, i) => (
             <motion.article
               key={p.title}
-              {...stagger(i)}
               className={`group relative overflow-hidden rounded-2xl bg-zinc-900 ${
                 p.tall ? "row-span-2" : ""
               }`}
