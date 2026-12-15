@@ -1,6 +1,6 @@
 
 import mongoose from "mongoose";
-
+import crypto from "crypto";
 const MemberSchema = new mongoose.Schema(
   {
     // User Account Reference
@@ -10,6 +10,13 @@ const MemberSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+
+    qrCodeId: {
+  type: String,
+  unique: true,
+  sparse: true,
+  immutable: true,
+},
 
     // Personal Information
     dateOfBirth: {
@@ -66,6 +73,12 @@ const MemberSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+MemberSchema.pre("save", async function () {
+  if (!this.qrCodeId) {
+    this.qrCodeId = `ZEN-${crypto.randomUUID()}`;
+  }
+});
 
 const Member =
   mongoose.models.Member || mongoose.model("Member", MemberSchema);

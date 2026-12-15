@@ -7,7 +7,7 @@ import Member from "@/models/Member";
 import User from "@/models/User";
 import MembershipPlan from "@/models/MembershipPlan";
 import { requirePermission } from "@/lib/auth";
-
+import { randomUUID } from "crypto";
 // POST: Create a new member
 export async function POST(request) {
   try {
@@ -218,10 +218,18 @@ export async function GET() {
       );
     }
 
-    const members = await Member.find()
-      .populate("userId", "name email phone")
-      .populate("membershipPlanId", "name durationInDays price")
-      .sort({ createdAt: -1 });
+   const members = await Member.find()
+  .populate("userId", "name email phone")
+  .populate("membershipPlanId", "name durationInDays price")
+  .sort({ createdAt: -1 });
+
+// Generate QR IDs for existing members
+for (const member of members) {
+  if (!member.qrCodeId) {
+    member.qrCodeId = `ZEN-${randomUUID()}`;
+    await member.save();
+  }
+}
 
     return NextResponse.json(
       {

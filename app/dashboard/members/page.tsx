@@ -17,8 +17,11 @@ import ActionButtons from "@/components/common/ActionButtons";
 import ViewModal from "@/components/common/ViewModal";
 import DeleteConfirmation from "@/components/common/DeleteConfirmation";
 import { toast } from "react-toastify";
+import QRCode from "react-qr-code";
+import { useRef } from "react";
 type Member = {
   _id: string;
+  qrCodeId : string;
   userId: {
     _id?: string;
     name: string;
@@ -42,6 +45,7 @@ type Member = {
   membershipStartDate: string;
   membershipEndDate: string;
   membershipStatus: string;
+  
 };
 export default function MembersPage() {
   const [members, setMembers] = useState<Member[]>([]);
@@ -53,6 +57,7 @@ export default function MembersPage() {
   const [viewingMember, setViewingMember] = useState<Member | null >(null);
   const [memberToDelete, setMemberToDelete] = useState<Member | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const qrCodeRef = useRef<SVGSVGElement | null>(null);
   // Fetch Members
   const fetchMembers = useCallback(async () => {
     try {
@@ -140,6 +145,35 @@ const handleDeleteMember = async () => {
       member.membershipPlanId?.name?.toLowerCase().includes(searchValue)
     );
   });
+
+
+
+const handleDownloadQR = () => {
+  const svg = document.getElementById("member-qr-code");
+
+  if (!svg || !viewingMember) {
+    toast.error("QR Code is not available.");
+    return;
+  }
+
+  const svgData = new XMLSerializer().serializeToString(svg);
+  const blob = new Blob([svgData], {
+    type: "image/svg+xml;charset=utf-8",
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `${viewingMember.userId?.name || "member"}-QR.svg`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+  toast.success("QR Code downloaded successfully.");
+};
+
 
   return (
     <div className="min-h-screen p-8 text-white">
@@ -327,48 +361,75 @@ onClick={() => {
   />
 )}
 
+
 {viewingMember && (
-  <ViewModal
-    isOpen={!!viewingMember}
-    title="Member Details"
-    onClose={() => setViewingMember(null)}
-    data={[
-      {
-        label: "Name",
-        value: viewingMember.userId?.name || "N/A",
-      },
-      {
-        label: "Email",
-        value: viewingMember.userId?.email || "N/A",
-      },
-      {
-        label: "Phone",
-        value: viewingMember.userId?.phone || "N/A",
-      },
-      {
-        label: "Membership Plan",
-        value: viewingMember.membershipPlanId?.name || "N/A",
-      },
-      {
-        label: "Plan Price",
-        value: viewingMember.membershipPlanId
-          ? `₹${viewingMember.membershipPlanId.price}`
-          : "N/A",
-      },
-      {
-        label: "Start Date",
-        value: formatDate(viewingMember.membershipStartDate),
-      },
-      {
-        label: "End Date",
-        value: formatDate(viewingMember.membershipEndDate),
-      },
-      {
-        label: "Status",
-        value: viewingMember.membershipStatus,
-      },
-    ]}
-  />
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-gray-900">
+          Member Details
+        </h2>
+        <button
+          onClick={() => setViewingMember(null)}
+          className="text-2xl text-gray-500 hover:text-gray-900"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[
+          ["Name", viewingMember.userId?.name || "N/A"],
+          ["Email", viewingMember.userId?.email || "N/A"],
+          ["Phone", viewingMember.userId?.phone || "N/A"],
+          ["Membership Plan", viewingMember.membershipPlanId?.name || "N/A"],
+          [
+            "Plan Price",
+            viewingMember.membershipPlanId
+              ? `₹${viewingMember.membershipPlanId.price}`
+              : "N/A",
+          ],
+          ["Start Date", formatDate(viewingMember.membershipStartDate)],
+          ["End Date", formatDate(viewingMember.membershipEndDate)],
+          ["Status", viewingMember.membershipStatus],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg bg-gray-50 p-3">
+            <p className="text-sm text-gray-500">{label}</p>
+            <p className="font-medium text-gray-900">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 flex flex-col items-center rounded-xl border border-gray-200 p-5">
+        <h3 className="mb-3 text-lg font-semibold text-gray-900">
+          Member Attendance QR
+        </h3>
+
+        {viewingMember.qrCodeId ? (
+          <>
+            <QRCode
+             id="member-qr-code"
+              value={viewingMember.qrCodeId}
+              size={180}
+            />
+            <p className="mt-3 text-sm text-gray-600">
+              {viewingMember.qrCodeId}
+            </p>
+            <button
+              onClick={handleDownloadQR}
+              className="mt-4 rounded-lg bg-orange-500 px-5 py-2 font-medium text-white hover:bg-orange-600"
+            >
+              Download QR Code
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-red-500">
+            QR Code not available. Please refresh members.
+          </p>
+        )}
+      </div>
+    </div>
+  </div>
 )}
 
 {memberToDelete && (
