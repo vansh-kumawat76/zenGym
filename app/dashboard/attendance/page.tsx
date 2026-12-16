@@ -1,7 +1,7 @@
 
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   CalendarCheck,
   Search,
@@ -12,6 +12,8 @@ import {
   XCircle,
   AlertCircle,
   Plus,
+  ScanLine,
+  X,
 } from "lucide-react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
@@ -62,6 +64,12 @@ export default function AttendancePage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerStarting, setScannerStarting] = useState(false);
+
+  const scannerRef = useRef<any>(null);
+  const scanLockedRef = useRef(false);
+
   const [editForm, setEditForm] = useState({
     checkIn: "",
     checkOut: "",
@@ -94,6 +102,107 @@ export default function AttendancePage() {
       setLoading(false);
     }
   };
+
+  // Handle QR Scan
+  const handleQrScan = async (qrCodeId: string) => {
+    if (scanLockedRef.current) return;
+
+    scanLockedRef.current = true;
+
+    try {
+      const response = await api.post("/api/attendance/qr", {
+        qrCodeId,
+      });
+
+      toast.success(
+        response.data.message || "Attendance marked successfully!"
+      );
+
+      setScannerOpen(false);
+      await fetchAttendance();
+    } catch (error) {
+      if (isAxiosError(error)) {
+        toast.error(
+          error.response?.data?.message ||
+            "Unable to mark attendance."
+        );
+      } else {
+        toast.error("Something went wrong while scanning QR.");
+      }
+    } finally {
+      scanLockedRef.current = false;
+    }
+  };
+
+  // QR Scanner Camera Lifecycle
+  useEffect(() => {
+    if (!scannerOpen) return;
+
+    let isMounted = true;
+    let scanner: any = null;
+
+    const startScanner = async () => {
+      try {
+        setScannerStarting(true);
+
+        const { Html5Qrcode } = await import("html5-qrcode");
+
+        if (!isMounted) return;
+
+        scanner = new Html5Qrcode("member-qr-reader");
+        scannerRef.current = scanner;
+
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+          },
+          async (decodedText: string) => {
+            await handleQrScan(decodedText);
+          },
+          () => {}
+        );
+      } catch (error) {
+        console.error("QR Scanner Error:", error);
+
+        if (isMounted) {
+          toast.error(
+            "Unable to access camera. Please allow camera permission."
+          );
+          setScannerOpen(false);
+        }
+      } finally {
+        if (isMounted) {
+          setScannerStarting(false);
+        }
+      }
+    };
+
+    startScanner();
+
+    return () => {
+      isMounted = false;
+
+      if (scanner) {
+        const stopScanner = async () => {
+          try {
+            if (scanner.isScanning) {
+              await scanner.stop();
+            }
+
+            scanner.clear();
+          } catch (error) {
+            console.error("Scanner cleanup error:", error);
+          }
+        };
+
+        stopScanner();
+      }
+
+      scannerRef.current = null;
+    };
+  }, [scannerOpen]);
 
   useEffect(() => {
     fetchAttendance();
@@ -400,6 +509,17 @@ export default function AttendancePage() {
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
+            onClick={() => {
+              scanLockedRef.current = false;
+              setScannerOpen(true);
+            }}
+            className="flex items-center justify-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm font-medium text-blue-400 transition hover:bg-blue-500/20"
+          >
+            <ScanLine size={18} />
+            Scan Member QR
+          </button>
+
+          <button
             onClick={() => setShowAddModal(true)}
             className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white transition hover:bg-emerald-600"
           >
@@ -416,6 +536,53 @@ export default function AttendancePage() {
           </button>
         </div>
       </div>
+
+      {/* QR Scanner Modal */}
+      {scannerOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111b2b] p-5 shadow-2xl">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold">
+                  Scan Member QR Code
+                </h2>
+                <p className="mt-1 text-sm text-gray-400">
+                  Ask the member to show their QR code.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setScannerOpen(false)}
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-white/10 hover:text-white"
+                aria-label="Close scanner"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-black p-2">
+              <div id="member-qr-reader" className="w-full" />
+            </div>
+
+            {scannerStarting && (
+              <p className="mt-4 text-center text-sm text-blue-400">
+                Starting camera...
+              </p>
+            )}
+
+            <p className="mt-4 text-center text-xs text-gray-400">
+              Position the member QR code inside the scanning frame.
+            </p>
+
+            <button
+              onClick={() => setScannerOpen(false)}
+              className="mt-5 w-full rounded-xl border border-white/10 bg-[#1d2a3e] px-4 py-3 text-sm font-medium transition hover:bg-[#26364d]"
+            >
+              Close Scanner
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
