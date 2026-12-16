@@ -93,11 +93,20 @@ const dietPlanSchema = new mongoose.Schema(
       type: [mealSchema],
       default: [],
     },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
+
+    assignedMembers: [
+  {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Member",
+  },
+],
+
     isActive: {
       type: Boolean,
       default: true,

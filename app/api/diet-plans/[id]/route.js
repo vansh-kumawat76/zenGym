@@ -2,20 +2,21 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/db";
-import { requirePermission } from "@/lib/auth";
+import { requirePermission, getCurrentUser } from "@/lib/auth";
 import DietPlan from "@/models/DietPlan";
+import Member from "@/models/Member";
 
 // GET - Single Diet Plan
 export async function GET(request, { params }) {
   try {
     await connectDB();
 
-    const access = await requirePermission("dietPlans.view");
+    const user = await getCurrentUser();
 
-    if (!access.authorized) {
+    if (!user) {
       return NextResponse.json(
-        { success: false, message: access.message },
-        { status: access.status }
+        { success: false, message: "Please login first." },
+        { status: 401 }
       );
     }
 
@@ -28,10 +29,49 @@ export async function GET(request, { params }) {
       );
     }
 
-    const dietPlan = await DietPlan.findById(id).populate(
-      "createdBy",
-      "name email"
-    );
+    let filter = { _id: id };
+
+    if (user.role === "member") {
+      const member = await Member.findOne({
+        userId: user.userId,
+      }).select("_id");
+
+      if (!member) {
+        return NextResponse.json(
+          { success: false, message: "Member profile not found." },
+          { status: 404 }
+        );
+      }
+
+      filter.assignedMembers = member._id;
+      filter.isActive = true;
+    } else {
+      const access = await requirePermission("dietPlans.view");
+
+      if (!access.authorized) {
+        return NextResponse.json(
+          { success: false, message: access.message },
+          { status: access.status }
+        );
+      }
+
+      if (!["admin", "trainer"].includes(user.role)) {
+        return NextResponse.json(
+          { success: false, message: "Access denied." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const dietPlan = await DietPlan.findOne(filter)
+      .populate("createdBy", "name email")
+      .populate({
+        path: "assignedMembers",
+        populate: {
+          path: "userId",
+          select: "name email",
+        },
+      });
 
     if (!dietPlan) {
       return NextResponse.json(
@@ -72,6 +112,13 @@ export async function PUT(request, { params }) {
       );
     }
 
+    if (!["admin", "trainer"].includes(access.user.role)) {
+      return NextResponse.json(
+        { success: false, message: "Access denied." },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -100,6 +147,41 @@ export async function PUT(request, { params }) {
       if (body[field] !== undefined) {
         updateData[field] = body[field];
       }
+    }
+
+    if (body.assignedMembers !== undefined) {
+      if (!Array.isArray(body.assignedMembers)) {
+        return NextResponse.json(
+          { success: false, message: "Assigned members must be an array." },
+          { status: 400 }
+        );
+      }
+
+      const uniqueMemberIds = [...new Set(body.assignedMembers.map(String))];
+
+      if (!uniqueMemberIds.every((memberId) =>
+        /^[a-f\d]{24}$/i.test(memberId)
+      )) {
+        return NextResponse.json(
+          { success: false, message: "Invalid member ID." },
+          { status: 400 }
+        );
+      }
+
+      if (uniqueMemberIds.length > 0) {
+        const memberCount = await Member.countDocuments({
+          _id: { $in: uniqueMemberIds },
+        });
+
+        if (memberCount !== uniqueMemberIds.length) {
+          return NextResponse.json(
+            { success: false, message: "One or more members were not found." },
+            { status: 400 }
+          );
+        }
+      }
+
+      updateData.assignedMembers = uniqueMemberIds;
     }
 
     if (Object.keys(updateData).length === 0) {
@@ -190,7 +272,15 @@ export async function PUT(request, { params }) {
     const dietPlan = await DietPlan.findByIdAndUpdate(id, updateData, {
       new: true,
       runValidators: true,
-    }).populate("createdBy", "name email");
+    })
+      .populate("createdBy", "name email")
+      .populate({
+        path: "assignedMembers",
+        populate: {
+          path: "userId",
+          select: "name email",
+        },
+      });
 
     if (!dietPlan) {
       return NextResponse.json(
@@ -228,6 +318,13 @@ export async function DELETE(request, { params }) {
       return NextResponse.json(
         { success: false, message: access.message },
         { status: access.status }
+      );
+    }
+
+    if (!["admin", "trainer"].includes(access.user.role)) {
+      return NextResponse.json(
+        { success: false, message: "Access denied." },
+        { status: 403 }
       );
     }
 

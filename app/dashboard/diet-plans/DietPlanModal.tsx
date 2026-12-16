@@ -33,6 +33,7 @@ export interface DietPlan {
   isActive: boolean;
   createdBy?: { name: string; email: string };
   createdAt?: string;
+  assignedMembers?: Array<string | { _id: string }>;
 }
 
 interface DietPlanModalProps {
@@ -40,6 +41,14 @@ interface DietPlanModalProps {
   onClose: () => void;
   onSuccess: () => void;
   plan?: DietPlan | null;
+}
+
+interface MemberOption {
+  _id: string;
+  userId?: {
+    name?: string;
+    email?: string;
+  } | null;
 }
 
 interface DietPlanForm {
@@ -177,8 +186,28 @@ export default function DietPlanModal({
   const [errors, setErrors] = useState<FormErrors>({});
   const [form, setForm] = useState<DietPlanForm>(initialForm);
 
+  const [members, setMembers] = useState<MemberOption[]>([]);
+  const [assignedMembers, setAssignedMembers] = useState<string[]>([]);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [membersLoading, setMembersLoading] = useState(false);
+
   useEffect(() => {
     if (!isOpen) return;
+
+    setMembersLoading(true);
+
+    api
+      .get("/api/members")
+      .then((response) => {
+        setMembers(response.data.data || []);
+      })
+      .catch(() => {
+        toast.error("Unable to load members.");
+        setMembers([]);
+      })
+      .finally(() => {
+        setMembersLoading(false);
+      });
 
     if (plan) {
       setForm({
@@ -198,13 +227,21 @@ export default function DietPlanModal({
             }))
           : [{ ...emptyMeal, foods: [{ ...emptyFood }] }],
       });
+
+      setAssignedMembers(
+        (plan.assignedMembers || []).map((member) =>
+          typeof member === "string" ? member : member._id
+        )
+      );
     } else {
       setForm({
         ...initialForm,
         meals: [{ ...emptyMeal, foods: [{ ...emptyFood }] }],
       });
+      setAssignedMembers([]);
     }
 
+    setMemberSearch("");
     setErrors({});
   }, [isOpen, plan]);
 
@@ -340,6 +377,16 @@ export default function DietPlanModal({
     setErrors({});
   };
 
+  const toggleMember = (memberId: string, checked: boolean) => {
+    setAssignedMembers((prev) =>
+      checked
+        ? prev.includes(memberId)
+          ? prev
+          : [...prev, memberId]
+        : prev.filter((id) => id !== memberId)
+    );
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -357,6 +404,7 @@ export default function DietPlanModal({
         ...form,
         name: form.name.trim(),
         description: form.description.trim(),
+        assignedMembers,
         meals: form.meals.map((meal) => ({
           ...meal,
           name: meal.name.trim(),
@@ -396,6 +444,16 @@ export default function DietPlanModal({
       setLoading(false);
     }
   };
+
+  const filteredMembers = members.filter((member) => {
+    const search = memberSearch.toLowerCase().trim();
+
+    return (
+      !search ||
+      member.userId?.name?.toLowerCase().includes(search) ||
+      member.userId?.email?.toLowerCase().includes(search)
+    );
+  });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -443,9 +501,7 @@ export default function DietPlanModal({
               <select
                 className={getInputClass("goal")}
                 value={form.goal}
-                onChange={(e) =>
-                  updateBasicField("goal", e.target.value)
-                }
+                onChange={(e) => updateBasicField("goal", e.target.value)}
               >
                 <option value="weight-loss">Weight Loss</option>
                 <option value="muscle-gain">Muscle Gain</option>
@@ -476,10 +532,7 @@ export default function DietPlanModal({
                 min="1"
                 value={form.durationInWeeks}
                 onChange={(e) =>
-                  updateBasicField(
-                    "durationInWeeks",
-                    Number(e.target.value)
-                  )
+                  updateBasicField("durationInWeeks", Number(e.target.value))
                 }
                 onBlur={() =>
                   handleBlur("durationInWeeks", form.durationInWeeks)
@@ -496,10 +549,7 @@ export default function DietPlanModal({
                 min="1"
                 value={form.dailyCalories}
                 onChange={(e) =>
-                  updateBasicField(
-                    "dailyCalories",
-                    Number(e.target.value)
-                  )
+                  updateBasicField("dailyCalories", Number(e.target.value))
                 }
                 onBlur={() =>
                   handleBlur("dailyCalories", form.dailyCalories)
@@ -522,6 +572,71 @@ export default function DietPlanModal({
             </div>
           </div>
 
+          {/* Assign Members */}
+          <div className="mt-7 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-white">
+                Assign Members
+              </h3>
+              <p className="mt-1 text-sm text-slate-400">
+                Select members who should receive this diet plan.
+              </p>
+            </div>
+
+            <input
+              type="text"
+              value={memberSearch}
+              onChange={(e) => setMemberSearch(e.target.value)}
+              placeholder="Search members by name or email..."
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+            />
+
+            <div className="mt-3 max-h-52 space-y-2 overflow-y-auto">
+              {membersLoading ? (
+                <div className="flex items-center justify-center gap-2 py-5 text-sm text-slate-400">
+                  <Loader2 size={16} className="animate-spin" />
+                  Loading members...
+                </div>
+              ) : filteredMembers.length > 0 ? (
+                filteredMembers.map((member) => (
+                  <label
+                    key={member._id}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-800 p-3 hover:bg-slate-800"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={assignedMembers.includes(member._id)}
+                      onChange={(e) =>
+                        toggleMember(member._id, e.target.checked)
+                      }
+                      className="h-4 w-4 accent-emerald-500"
+                    />
+
+                    <div>
+                      <p className="text-sm font-medium text-white">
+                        {member.userId?.name || "Unknown Member"}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {member.userId?.email || ""}
+                      </p>
+                    </div>
+                  </label>
+                ))
+              ) : (
+                <p className="py-4 text-center text-sm text-slate-400">
+                  {members.length === 0
+                    ? "No members available."
+                    : "No matching members found."}
+                </p>
+              )}
+            </div>
+
+            <p className="mt-3 text-xs text-emerald-400">
+              {assignedMembers.length} member(s) selected
+            </p>
+          </div>
+
+          {/* Meals */}
           <div className="mt-7 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-white">Meals</h3>
             <button

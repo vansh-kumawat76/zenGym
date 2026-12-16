@@ -1,26 +1,61 @@
 
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
-import { requirePermission } from "@/lib/auth";
+import { requirePermission, getCurrentUser } from "@/lib/auth";
 import DietPlan from "@/models/DietPlan";
+import Member from "@/models/Member";
+
 
 export async function GET() {
   try {
     await connectDB();
 
-    const access = await requirePermission("dietPlans.view");
+    const user = await getCurrentUser();
 
-    if (!access.authorized) {
+    if (!user) {
       return NextResponse.json(
-        {
-          success: false,
-          message: access.message,
-        },
-        { status: access.status }
+        { success: false, message: "Please login first." },
+        { status: 401 }
       );
     }
 
-    const dietPlans = await DietPlan.find({})
+    let filter = {};
+
+    if (user.role === "member") {
+      const member = await Member.findOne({
+        userId: user.userId,
+      }).select("_id");
+
+      if (!member) {
+        return NextResponse.json(
+          { success: false, message: "Member profile not found." },
+          { status: 404 }
+        );
+      }
+
+      filter = {
+        assignedMembers: member._id,
+        isActive: true,
+      };
+    } else {
+      const access = await requirePermission("dietPlans.view");
+
+      if (!access.authorized) {
+        return NextResponse.json(
+          { success: false, message: access.message },
+          { status: access.status }
+        );
+      }
+
+      if (!["admin", "trainer"].includes(user.role)) {
+        return NextResponse.json(
+          { success: false, message: "Access denied." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const dietPlans = await DietPlan.find(filter)
       .populate("createdBy", "name email")
       .sort({ createdAt: -1 });
 
@@ -45,6 +80,7 @@ export async function GET() {
   }
 }
 
+
 export async function POST(request) {
   try {
     await connectDB();
@@ -53,11 +89,15 @@ export async function POST(request) {
 
     if (!access.authorized) {
       return NextResponse.json(
-        {
-          success: false,
-          message: access.message,
-        },
+        { success: false, message: access.message },
         { status: access.status }
+      );
+    }
+
+    if (!["admin", "trainer"].includes(access.user.role)) {
+      return NextResponse.json(
+        { success: false, message: "Access denied." },
+        { status: 403 }
       );
     }
 
@@ -71,14 +111,10 @@ export async function POST(request) {
       durationInWeeks,
       dailyCalories,
       meals,
+      assignedMembers = [],
     } = body;
 
-    if (
-      !name?.trim() ||
-      !goal ||
-      !durationInWeeks ||
-      !dailyCalories
-    ) {
+    if (!name?.trim() || !goal || !durationInWeeks || !dailyCalories) {
       return NextResponse.json(
         {
           success: false,
@@ -88,14 +124,9 @@ export async function POST(request) {
       );
     }
 
-    if (
-      !["weight-loss", "muscle-gain", "general-fitness"].includes(goal)
-    ) {
+    if (!["weight-loss", "muscle-gain", "general-fitness"].includes(goal)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide a valid diet plan goal.",
-        },
+        { success: false, message: "Please provide a valid diet plan goal." },
         { status: 400 }
       );
     }
@@ -129,14 +160,40 @@ export async function POST(request) {
       );
     }
 
-    if (meals !== undefined && !Array.isArray(meals)) {
+    if (!Array.isArray(assignedMembers)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Meals must be provided as an array.",
-        },
+        { success: false, message: "Assigned members must be an array." },
         { status: 400 }
       );
+    }
+
+    if (meals !== undefined && !Array.isArray(meals)) {
+      return NextResponse.json(
+        { success: false, message: "Meals must be provided as an array." },
+        { status: 400 }
+      );
+    }
+
+    const uniqueMemberIds = [...new Set(assignedMembers.map(String))];
+
+    if (!uniqueMemberIds.every((id) => /^[a-f\d]{24}$/i.test(id))) {
+      return NextResponse.json(
+        { success: false, message: "Invalid member ID." },
+        { status: 400 }
+      );
+    }
+
+    if (uniqueMemberIds.length > 0) {
+      const memberCount = await Member.countDocuments({
+        _id: { $in: uniqueMemberIds },
+      });
+
+      if (memberCount !== uniqueMemberIds.length) {
+        return NextResponse.json(
+          { success: false, message: "One or more members were not found." },
+          { status: 400 }
+        );
+      }
     }
 
     const dietPlan = await DietPlan.create({
@@ -147,6 +204,7 @@ export async function POST(request) {
       durationInWeeks: Number(durationInWeeks),
       dailyCalories: Number(dailyCalories),
       meals: meals || [],
+      assignedMembers: uniqueMemberIds,
       createdBy: access.user.userId,
     });
 
@@ -162,10 +220,7 @@ export async function POST(request) {
     console.error("Create diet plan error:", error);
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "Unable to create diet plan.",
-      },
+      { success: false, message: "Unable to create diet plan." },
       { status: 500 }
     );
   }
