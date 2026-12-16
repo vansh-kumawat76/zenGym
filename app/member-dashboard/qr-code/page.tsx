@@ -28,7 +28,7 @@ export default function MemberQRCodePage() {
           throw new Error(response.data.message || "Unable to load QR code.");
         }
 
-        setMember(response.data.member);
+        setMember(response.data.data);
       } catch (error: any) {
         toast.error(
           error.response?.data?.message || error.message || "Failed to load QR code."
