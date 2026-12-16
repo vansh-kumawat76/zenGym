@@ -40,7 +40,7 @@ export default function MemberProgressPage() {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/api/member/progress");
+      const response = await api.get("/api/progress");
 
       const data = response.data?.data;
 

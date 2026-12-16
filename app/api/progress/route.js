@@ -6,20 +6,55 @@ import { requirePermission } from "@/lib/auth";
 import Progress from "@/models/Progress";
 import Member from "@/models/Member";
 
+
 export async function GET() {
   try {
     await connectDB();
 
-    const auth = await requirePermission("progress.view");
+    const auth = await getCurrentUser();
 
-    if (!auth.authorized) {
+    if (!auth) {
       return NextResponse.json(
-        { success: false, message: auth.message },
-        { status: auth.status }
+        { success: false, message: "Authentication required." },
+        { status: 401 }
       );
     }
 
-    const progressRecords = await Progress.find({})
+    let filter = {};
+
+    if (auth.role === "member") {
+      const member = await Member.findOne({
+        userId: auth.userId,
+      });
+
+      if (!member) {
+        return NextResponse.json(
+          { success: false, message: "Member profile not found." },
+          { status: 404 }
+        );
+      }
+
+      filter.memberId = member._id;
+    } else if (
+      auth.role === "admin" ||
+      auth.role === "trainer"
+    ) {
+      const permission = await requirePermission("progress.view");
+
+      if (!permission.authorized) {
+        return NextResponse.json(
+          { success: false, message: permission.message },
+          { status: permission.status }
+        );
+      }
+    } else {
+      return NextResponse.json(
+        { success: false, message: "Access denied." },
+        { status: 403 }
+      );
+    }
+
+    const progressRecords = await Progress.find(filter)
       .populate({
         path: "memberId",
         populate: {
@@ -47,6 +82,7 @@ export async function GET() {
     );
   }
 }
+
 
 export async function POST(request) {
   try {
