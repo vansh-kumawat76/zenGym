@@ -3,7 +3,14 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, Dumbbell, ArrowRight, UserRound } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  Menu,
+  X,
+  Dumbbell,
+  ArrowRight,
+  UserRound,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import api from "@/lib/axios";
 
@@ -16,6 +23,8 @@ const navLinks = [
 ];
 
 export default function Navbar() {
+  const pathname = usePathname();
+
   const [isOpen, setIsOpen] = useState(false);
   const [isMemberLoggedIn, setIsMemberLoggedIn] = useState(false);
   const [isAuthChecked, setIsAuthChecked] = useState(false);
@@ -45,18 +54,20 @@ export default function Navbar() {
       }
     };
 
+    setIsAuthChecked(false);
     checkMemberStatus();
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [pathname]);
 
   const closeMenu = () => setIsOpen(false);
 
   return (
     <nav className="relative z-50 border-b border-white/10 bg-[#080f1c] px-5 py-5 text-white sm:px-8">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
+
         {/* Logo */}
         <Link
           href="/"
@@ -129,6 +140,7 @@ export default function Navbar() {
             className="absolute left-0 right-0 top-full overflow-hidden border-b border-white/10 bg-[#080f1c] shadow-2xl md:hidden"
           >
             <div className="space-y-2 px-5 py-6 sm:px-8">
+
               {/* Navigation Links */}
               {navLinks.map((link, index) => (
                 <motion.div
