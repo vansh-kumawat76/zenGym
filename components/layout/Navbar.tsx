@@ -50,13 +50,6 @@ export default function Navbar() {
         {/* Desktop Actions */}
         <div className="hidden items-center gap-5 md:flex">
           <Link
-            href="/login"
-            className="text-sm font-semibold text-white transition hover:text-emerald-400"
-          >
-            Login
-          </Link>
-
-          <Link
             href="/signup"
             className="group flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-300"
           >
