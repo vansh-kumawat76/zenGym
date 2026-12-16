@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/db";
-import { requirePermission } from "@/lib/auth";
+import { requirePermission, getCurrentUser } from "@/lib/auth";
 import Progress from "@/models/Progress";
 import Member from "@/models/Member";
 
