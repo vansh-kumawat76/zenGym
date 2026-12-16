@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
@@ -62,6 +62,17 @@ const formMotion = {
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
+
+  const [loginHref, setLoginHref] = useState("/login");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const portal = params.get("portal");
+
+    setLoginHref(
+      portal === "admin" ? "/dashboard-login" : "/login"
+    );
+  }, []);
 
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -182,7 +193,7 @@ export default function ForgotPasswordPage() {
       setOtpVerified(false);
       setEmail("");
 
-      router.replace("/login");
+      router.replace(loginHref);
     } catch (error: unknown) {
       toast.error(
         getErrorMessage(error, "Unable to reset password. Please try again.")
@@ -216,6 +227,7 @@ export default function ForgotPasswordPage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-black shadow-lg shadow-yellow-400/20">
               <Dumbbell size={23} strokeWidth={2.5} />
             </span>
+
             <span className="text-xl font-black tracking-wider">
               ZEN<span className="text-yellow-400">GYM</span>
             </span>
@@ -224,12 +236,16 @@ export default function ForgotPasswordPage() {
           {/* Step Indicator */}
           <ol className="mt-7 grid grid-cols-3 gap-2">
             {steps.map(({ label }, index) => (
-              <li key={label} aria-current={index === step ? "step" : undefined}>
+              <li
+                key={label}
+                aria-current={index === step ? "step" : undefined}
+              >
                 <div
                   className={`h-1.5 rounded-full transition-colors duration-500 ${
                     index <= step ? "bg-yellow-400" : "bg-white/15"
                   }`}
                 />
+
                 <p
                   className={`mt-2 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider ${
                     index <= step ? "text-yellow-400" : "text-zinc-500"
@@ -252,7 +268,9 @@ export default function ForgotPasswordPage() {
               {title}
             </h1>
 
-            <p className="mt-2 text-center text-sm text-zinc-400">{text}</p>
+            <p className="mt-2 text-center text-sm text-zinc-400">
+              {text}
+            </p>
           </motion.div>
 
           {/* Step 1: Send OTP */}
@@ -289,7 +307,11 @@ export default function ForgotPasswordPage() {
                 </div>
               </div>
 
-              <button type="submit" disabled={loading} className={buttonClass}>
+              <button
+                type="submit"
+                disabled={loading}
+                className={buttonClass}
+              >
                 {loading && <Loader2 size={18} className="animate-spin" />}
                 {loading ? "Sending OTP..." : "Send OTP"}
               </button>
@@ -328,7 +350,11 @@ export default function ForgotPasswordPage() {
                 />
               </div>
 
-              <button type="submit" disabled={loading} className={buttonClass}>
+              <button
+                type="submit"
+                disabled={loading}
+                className={buttonClass}
+              >
                 {loading && <Loader2 size={18} className="animate-spin" />}
                 {loading ? "Please wait..." : "Verify OTP"}
               </button>
@@ -423,7 +449,11 @@ export default function ForgotPasswordPage() {
                 </div>
               </div>
 
-              <button type="submit" disabled={loading} className={buttonClass}>
+              <button
+                type="submit"
+                disabled={loading}
+                className={buttonClass}
+              >
                 {loading && <Loader2 size={18} className="animate-spin" />}
                 {loading ? "Resetting Password..." : "Reset Password"}
               </button>
@@ -433,7 +463,7 @@ export default function ForgotPasswordPage() {
           {/* Footer */}
           <div className="mt-6 border-t border-white/10 pt-5">
             <Link
-              href="/dashboard-login"
+              href={loginHref}
               className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-300 transition hover:text-yellow-400"
             >
               <ArrowLeft size={16} />
