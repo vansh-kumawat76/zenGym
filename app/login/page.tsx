@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -34,7 +34,6 @@ import cloudinaryImages from "@/lib/cloudinary-images";
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
-// Same background image as Signup
 const BG_IMAGE = cloudinaryImages.about.signup;
 
 const container: Variants = {
@@ -85,6 +84,7 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
+  // Email and password login
   const onSubmit = async (data: LoginFormData) => {
     try {
       const response = await api.post("/api/auth/login", {
@@ -96,7 +96,8 @@ export default function LoginPage() {
 
       reset();
 
-      router.push("/member-dashboard");
+      // Redirect member to landing page
+      router.replace("/");
       router.refresh();
     } catch (error) {
       if (isAxiosError(error)) {
@@ -110,6 +111,7 @@ export default function LoginPage() {
     }
   };
 
+  // Google login
   const handleGoogleSuccess = async (credential: string) => {
     try {
       const response = await api.post("/api/auth/google", {
@@ -120,7 +122,8 @@ export default function LoginPage() {
         response.data.message || "Google login successful!"
       );
 
-      router.push("/member-dashboard");
+      // Redirect member to landing page
+      router.replace("/");
       router.refresh();
     } catch (error) {
       if (isAxiosError(error)) {
@@ -173,7 +176,6 @@ export default function LoginPage() {
         {/* Header */}
         <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-2.5">
-
             <motion.div
               whileHover={{ rotate: -15, scale: 1.08 }}
               className="grid h-10 w-10 place-items-center rounded-xl bg-yellow-400 text-black"
