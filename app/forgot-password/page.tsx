@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -45,13 +46,13 @@ const steps = [
 ];
 
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-500 hover:border-white/25 focus:border-white focus:bg-black/60 focus:ring-4 focus:ring-white/10 disabled:opacity-60";
+  "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-500 hover:border-yellow-400/40 focus:border-yellow-400 focus:bg-black/60 focus:ring-4 focus:ring-yellow-400/10 disabled:opacity-60";
 
 const labelClass =
   "mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-300";
 
 const buttonClass =
-  "flex w-full items-center justify-center gap-2 rounded-xl bg-white py-4 text-sm font-black uppercase tracking-widest text-black shadow-lg shadow-white/10 transition hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
+  "group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-yellow-400 py-4 text-sm font-black uppercase tracking-widest text-black shadow-lg shadow-yellow-400/10 transition hover:bg-yellow-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
 
 const formMotion = {
   initial: { opacity: 0, x: 30 },
@@ -144,6 +145,11 @@ export default function ForgotPasswordPage() {
   const handleResetPassword = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (!password || !confirmPassword) {
+      toast.error("Please fill in both password fields.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       toast.error("Passwords do not match.");
       return;
@@ -190,41 +196,43 @@ export default function ForgotPasswordPage() {
     <MotionConfig reducedMotion="user">
       <main className="fixed inset-0 z-50 flex overflow-y-auto bg-zinc-950 p-4 text-white [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div
-          className="fixed inset-0 bg-cover bg-center grayscale"
+          className="fixed inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url("${BG_IMAGE}")` }}
         />
+
         <div className="fixed inset-0 bg-gradient-to-br from-black/90 via-black/70 to-black/85" />
+        <div className="fixed inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/50" />
 
         <motion.div
           initial={{ opacity: 0, y: 40, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="relative m-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/70 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-8"
+          className="relative m-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-zinc-950/60 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-8"
         >
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-white to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-yellow-400 to-transparent" />
 
           {/* Logo */}
           <Link href="/" className="flex items-center justify-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-black">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-black shadow-lg shadow-yellow-400/20">
               <Dumbbell size={23} strokeWidth={2.5} />
             </span>
             <span className="text-xl font-black tracking-wider">
-              ZEN<span className="text-zinc-400">GYM</span>
+              ZEN<span className="text-yellow-400">GYM</span>
             </span>
           </Link>
 
-          {/* Step indicator */}
+          {/* Step Indicator */}
           <ol className="mt-7 grid grid-cols-3 gap-2">
             {steps.map(({ label }, index) => (
               <li key={label} aria-current={index === step ? "step" : undefined}>
                 <div
                   className={`h-1.5 rounded-full transition-colors duration-500 ${
-                    index <= step ? "bg-white" : "bg-white/15"
+                    index <= step ? "bg-yellow-400" : "bg-white/15"
                   }`}
                 />
                 <p
                   className={`mt-2 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider ${
-                    index <= step ? "text-white" : "text-zinc-500"
+                    index <= step ? "text-yellow-400" : "text-zinc-500"
                   }`}
                 >
                   {index < step && <Check size={12} />}
@@ -236,12 +244,14 @@ export default function ForgotPasswordPage() {
 
           {/* Heading */}
           <motion.div key={`head-${step}`} {...formMotion} className="mt-7">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/15 bg-white/5">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-yellow-400/20 bg-yellow-400/10 text-yellow-400">
               <StepIcon size={26} />
             </span>
+
             <h1 className="mt-4 text-center text-3xl font-black uppercase italic tracking-tight">
               {title}
             </h1>
+
             <p className="mt-2 text-center text-sm text-zinc-400">{text}</p>
           </motion.div>
 
@@ -257,18 +267,26 @@ export default function ForgotPasswordPage() {
                 <label htmlFor="email" className={labelClass}>
                   Email Address
                 </label>
-                <input
-                  id="email"
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  placeholder="Enter your registered email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
-                  required
-                  className={inputClass}
-                />
+
+                <div className="relative">
+                  <Mail
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400"
+                  />
+
+                  <input
+                    id="email"
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    placeholder="Enter your registered email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={loading}
+                    required
+                    className={`${inputClass} pl-11`}
+                  />
+                </div>
               </div>
 
               <button type="submit" disabled={loading} className={buttonClass}>
@@ -286,7 +304,7 @@ export default function ForgotPasswordPage() {
               onSubmit={handleVerifyOtp}
               className="mt-6 space-y-4"
             >
-              <p className="break-all text-center text-sm font-semibold">
+              <p className="break-all text-center text-sm font-semibold text-yellow-400">
                 {email}
               </p>
 
@@ -294,6 +312,7 @@ export default function ForgotPasswordPage() {
                 <label htmlFor="otp" className={labelClass}>
                   Enter OTP
                 </label>
+
                 <input
                   id="otp"
                   type="text"
@@ -322,15 +341,16 @@ export default function ForgotPasswordPage() {
                     setOtpSent(false);
                     setOtp("");
                   }}
-                  className="transition hover:text-white disabled:opacity-60"
+                  className="transition hover:text-yellow-400 disabled:opacity-60"
                 >
                   Change Email
                 </button>
+
                 <button
                   type="button"
                   disabled={loading}
                   onClick={sendOtp}
-                  className="transition hover:text-white disabled:opacity-60"
+                  className="transition hover:text-yellow-400 disabled:opacity-60"
                 >
                   Resend OTP
                 </button>
@@ -350,7 +370,13 @@ export default function ForgotPasswordPage() {
                 <label htmlFor="password" className={labelClass}>
                   New Password
                 </label>
+
                 <div className="relative">
+                  <LockKeyhole
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400"
+                  />
+
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -359,13 +385,14 @@ export default function ForgotPasswordPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className={`${inputClass} pr-12`}
+                    className={`${inputClass} pl-11 pr-12`}
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-white"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 transition hover:text-yellow-400"
                   >
                     {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                   </button>
@@ -376,16 +403,24 @@ export default function ForgotPasswordPage() {
                 <label htmlFor="confirmPassword" className={labelClass}>
                   Confirm Password
                 </label>
-                <input
-                  id="confirmPassword"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Confirm new password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  className={inputClass}
-                />
+
+                <div className="relative">
+                  <LockKeyhole
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-yellow-400"
+                  />
+
+                  <input
+                    id="confirmPassword"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    className={`${inputClass} pl-11`}
+                  />
+                </div>
               </div>
 
               <button type="submit" disabled={loading} className={buttonClass}>
@@ -395,16 +430,18 @@ export default function ForgotPasswordPage() {
             </motion.form>
           )}
 
+          {/* Footer */}
           <div className="mt-6 border-t border-white/10 pt-5">
             <Link
               href="/login"
-              className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-300 transition hover:text-white"
+              className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-300 transition hover:text-yellow-400"
             >
               <ArrowLeft size={16} />
               Back to Login
             </Link>
+
             <p className="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-500">
-              <ShieldCheck size={15} />
+              <ShieldCheck size={15} className="text-yellow-400" />
               Secure password recovery
             </p>
           </div>
