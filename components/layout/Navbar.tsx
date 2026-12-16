@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -11,10 +12,13 @@ const navLinks = [
   { name: "Membership", href: "/membership" },
   { name: "Trainers", href: "/trainers" },
   { name: "Contact", href: "/contact" },
-
 ];
 
-export default function Navbar() {
+type NavbarProps = {
+  isMemberLoggedIn: boolean;
+};
+
+export default function Navbar({ isMemberLoggedIn }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const closeMenu = () => setIsOpen(false);
@@ -22,7 +26,6 @@ export default function Navbar() {
   return (
     <nav className="relative z-50 border-b border-white/10 bg-[#080f1c] px-5 py-5 text-white sm:px-8">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
-
         {/* Logo */}
         <Link
           href="/"
@@ -48,28 +51,30 @@ export default function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-5 md:flex">
-          <Link
-            href="/signup"
-            className="group flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-300"
-          >
-            Join Now
-            <ArrowRight
-              size={16}
-              className="transition-transform group-hover:translate-x-1"
-            />
-          </Link>
-
-         <Link
-  href="/member-dashboard"
-  aria-label="Member Profile"
-  title="Profile"
-  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-emerald-400 hover:text-emerald-400"
->
-  <UserRound size={21} />
-</Link>
+          {isMemberLoggedIn ? (
+            <Link
+              href="/member-dashboard"
+              aria-label="Member Profile"
+              title="Profile"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-emerald-400 hover:text-emerald-400"
+            >
+              <UserRound size={21} />
+            </Link>
+          ) : (
+            <Link
+              href="/signup"
+              className="group flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-300"
+            >
+              Join Now
+              <ArrowRight
+                size={16}
+                className="transition-transform group-hover:translate-x-1"
+              />
+            </Link>
+          )}
         </div>
 
-        {/* Mobile Hamburger Button */}
+        {/* Mobile Hamburger */}
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
@@ -92,7 +97,6 @@ export default function Navbar() {
             className="absolute left-0 right-0 top-full overflow-hidden border-b border-white/10 bg-[#080f1c] shadow-2xl md:hidden"
           >
             <div className="space-y-2 px-5 py-6 sm:px-8">
-
               {/* Navigation Links */}
               {navLinks.map((link, index) => (
                 <motion.div
@@ -114,30 +118,35 @@ export default function Navbar() {
 
               {/* Mobile Actions */}
               <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
-                <Link
-                  href="/login"
-                  onClick={closeMenu}
-                  className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
-                >
-                  Login
-                </Link>
+                {isMemberLoggedIn ? (
+                  <Link
+                    href="/member-dashboard"
+                    onClick={closeMenu}
+                    className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 py-3.5 text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
+                  >
+                    <UserRound size={18} />
+                    My Profile
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={closeMenu}
+                      className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
+                    >
+                      Login
+                    </Link>
 
-                <Link
-                  href="/signup"
-                  onClick={closeMenu}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-black transition hover:bg-emerald-300"
-                >
-                  Join Now
-                  <ArrowRight size={16} />
-                </Link>
-
-                <Link
-  href="/member-dashboard"
-  onClick={closeMenu}
-  className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
->
-  Profile
-</Link>
+                    <Link
+                      href="/signup"
+                      onClick={closeMenu}
+                      className="flex items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-black transition hover:bg-emerald-300"
+                    >
+                      Join Now
+                      <ArrowRight size={16} />
+                    </Link>
+                  </>
+                )}
               </div>
 
               <p className="pt-3 text-center text-[10px] font-semibold tracking-[3px] text-slate-600">

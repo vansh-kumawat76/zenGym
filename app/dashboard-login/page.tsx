@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -62,7 +61,8 @@ const ICONS = {
   mail: "M4 5h16v14H4zM4 7l8 6 8-6",
   lock: "M6 11h12v10H6zM8 11V7a4 4 0 018 0v4",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z",
-  eyeOff: "M3 3l18 18M10.6 5.1A11 11 0 0112 5c6.500 0 10 7 10 7a17 17 0 01-3 3.800M6.600 6.600C3.700 8.500 2 12 2 12s3.500 7 10 7a10 10 0 004-.8",
+  eyeOff:
+    "M3 3l18 18M10.6 5.1A11 11 0 0112 5c6.500 0 10 7 10 7a17 17 0 01-3 3.800M6.600 6.600C3.700 8.500 2 12 2 12s3.500 7 10 7a10 10 0 004-.8",
   arrow: "M5 12h14M13 6l6 6-6 6",
 };
 
@@ -95,7 +95,7 @@ export default function DashboardLoginPage() {
     } catch (error) {
       if (isAxiosError(error)) {
         toast.error(
-          error.response?.data?.message || "Unable to login. Please try again."
+          error.response?.data?.message || "Unable to login. Please try again.",
         );
       } else {
         toast.error("Something went wrong. Please try again.");
@@ -140,8 +140,7 @@ export default function DashboardLoginPage() {
               variants={item}
               className="mt-3 text-3xl font-black uppercase text-white drop-shadow-lg xl:text-4xl"
             >
-              Train hard.{" "}
-              <span className="text-amber-400">Manage smart.</span>
+              Train hard. <span className="text-amber-400">Manage smart.</span>
             </motion.h2>
           </motion.div>
         </section>
@@ -260,9 +259,7 @@ export default function DashboardLoginPage() {
                       }
                       className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-amber-300"
                     >
-                      <Icon
-                        path={showPassword ? ICONS.eyeOff : ICONS.eye}
-                      />
+                      <Icon path={showPassword ? ICONS.eyeOff : ICONS.eye} />
                     </button>
                   </div>
 
@@ -279,12 +276,12 @@ export default function DashboardLoginPage() {
 
                 {/* Forgot Password */}
                 <motion.div variants={item} className="flex justify-end">
-                 <a
-  href="/forgot-password?portal=admin"
-  className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
->
-  Forgot Password?
-</a>
+                  <a
+                    href="/forgot-password?portal=admin"
+                    className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
+                  >
+                    Forgot Password?
+                  </a>
                 </motion.div>
 
                 {/* Submit */}
