@@ -54,7 +54,7 @@ export default function MemberDashboardPage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await api.get("/api/member/profile");
+        const response = await api.get("/api/members/profile");
 
         setMember(response.data.data);
       } catch (error: any) {
