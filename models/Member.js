@@ -15,7 +15,6 @@ const MemberSchema = new mongoose.Schema(
   type: String,
   unique: true,
   sparse: true,
-  immutable: true,
 },
 
     // Personal Information
