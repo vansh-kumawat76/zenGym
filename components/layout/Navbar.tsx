@@ -66,6 +66,14 @@ export default function Navbar() {
               className="transition-transform group-hover:translate-x-1"
             />
           </Link>
+
+          <Link
+  href="/member-dashboard"
+  className="text-sm font-semibold text-white transition hover:text-emerald-400"
+>
+  Profile
+</Link>
+
         </div>
 
         {/* Mobile Hamburger Button */}
@@ -129,6 +137,14 @@ export default function Navbar() {
                   Join Now
                   <ArrowRight size={16} />
                 </Link>
+
+                <Link
+  href="/member-dashboard"
+  onClick={closeMenu}
+  className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
+>
+  Profile
+</Link>
               </div>
 
               <p className="pt-3 text-center text-[10px] font-semibold tracking-[3px] text-slate-600">
