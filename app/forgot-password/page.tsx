@@ -433,7 +433,7 @@ export default function ForgotPasswordPage() {
           {/* Footer */}
           <div className="mt-6 border-t border-white/10 pt-5">
             <Link
-              href="/login"
+              href="/dashboard-login"
               className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-300 transition hover:text-yellow-400"
             >
               <ArrowLeft size={16} />
