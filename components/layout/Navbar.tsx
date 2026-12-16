@@ -1,10 +1,11 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X, Dumbbell, ArrowRight, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import api from "@/lib/axios";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -14,12 +15,42 @@ const navLinks = [
   { name: "Contact", href: "/contact" },
 ];
 
-type NavbarProps = {
-  isMemberLoggedIn: boolean;
-};
-
-export default function Navbar({ isMemberLoggedIn }: NavbarProps) {
+export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isMemberLoggedIn, setIsMemberLoggedIn] = useState(false);
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkMemberStatus = async () => {
+      try {
+        const response = await api.get("/api/auth/member-status");
+
+        if (isMounted) {
+          setIsMemberLoggedIn(
+            response.data?.isMemberLoggedIn === true
+          );
+        }
+      } catch (error) {
+        console.error("Member status check failed:", error);
+
+        if (isMounted) {
+          setIsMemberLoggedIn(false);
+        }
+      } finally {
+        if (isMounted) {
+          setIsAuthChecked(true);
+        }
+      }
+    };
+
+    checkMemberStatus();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const closeMenu = () => setIsOpen(false);
 
@@ -51,27 +82,28 @@ export default function Navbar({ isMemberLoggedIn }: NavbarProps) {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-5 md:flex">
-          {isMemberLoggedIn ? (
-            <Link
-              href="/member-dashboard"
-              aria-label="Member Profile"
-              title="Profile"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-emerald-400 hover:text-emerald-400"
-            >
-              <UserRound size={21} />
-            </Link>
-          ) : (
-            <Link
-              href="/signup"
-              className="group flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-300"
-            >
-              Join Now
-              <ArrowRight
-                size={16}
-                className="transition-transform group-hover:translate-x-1"
-              />
-            </Link>
-          )}
+          {isAuthChecked &&
+            (isMemberLoggedIn ? (
+              <Link
+                href="/member-dashboard"
+                aria-label="Member Profile"
+                title="Profile"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-emerald-400 hover:text-emerald-400"
+              >
+                <UserRound size={21} />
+              </Link>
+            ) : (
+              <Link
+                href="/signup"
+                className="group flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-300"
+              >
+                Join Now
+                <ArrowRight
+                  size={16}
+                  className="transition-transform group-hover:translate-x-1"
+                />
+              </Link>
+            ))}
         </div>
 
         {/* Mobile Hamburger */}
@@ -117,37 +149,39 @@ export default function Navbar({ isMemberLoggedIn }: NavbarProps) {
               ))}
 
               {/* Mobile Actions */}
-              <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
-                {isMemberLoggedIn ? (
-                  <Link
-                    href="/member-dashboard"
-                    onClick={closeMenu}
-                    className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 py-3.5 text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
-                  >
-                    <UserRound size={18} />
-                    My Profile
-                  </Link>
-                ) : (
-                  <>
+              {isAuthChecked && (
+                <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
+                  {isMemberLoggedIn ? (
                     <Link
-                      href="/login"
+                      href="/member-dashboard"
                       onClick={closeMenu}
-                      className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
+                      className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 py-3.5 text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
                     >
-                      Login
+                      <UserRound size={18} />
+                      My Profile
                     </Link>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        onClick={closeMenu}
+                        className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
+                      >
+                        Login
+                      </Link>
 
-                    <Link
-                      href="/signup"
-                      onClick={closeMenu}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-black transition hover:bg-emerald-300"
-                    >
-                      Join Now
-                      <ArrowRight size={16} />
-                    </Link>
-                  </>
-                )}
-              </div>
+                      <Link
+                        href="/signup"
+                        onClick={closeMenu}
+                        className="flex items-center justify-center gap-2 rounded-xl bg-emerald-400 py-3.5 text-sm font-bold text-black transition hover:bg-emerald-300"
+                      >
+                        Join Now
+                        <ArrowRight size={16} />
+                      </Link>
+                    </>
+                  )}
+                </div>
+              )}
 
               <p className="pt-3 text-center text-[10px] font-semibold tracking-[3px] text-slate-600">
                 FITNESS REDEFINED
