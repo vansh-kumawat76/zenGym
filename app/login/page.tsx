@@ -78,7 +78,7 @@ export default function LoginPage() {
 
       reset();
 
-      router.push("/");
+      router.push("/member-dashboard");
       router.refresh();
     } catch (error) {
       if (isAxiosError(error)) {
@@ -99,7 +99,7 @@ export default function LoginPage() {
 
       toast.success(response.data.message || "Google login successful!");
 
-      router.push("/");
+      router.push("/member-dashboard");
       router.refresh();
     } catch (error) {
       if (isAxiosError(error)) {
