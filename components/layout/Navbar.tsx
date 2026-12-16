@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, X, Dumbbell, ArrowRight } from "lucide-react";
+import { Menu, X, Dumbbell, ArrowRight, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 const navLinks = [
@@ -60,13 +60,14 @@ export default function Navbar() {
             />
           </Link>
 
-          <Link
+         <Link
   href="/member-dashboard"
-  className="text-sm font-semibold text-white transition hover:text-emerald-400"
+  aria-label="Member Profile"
+  title="Profile"
+  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-emerald-400 hover:text-emerald-400"
 >
-  Profile
+  <UserRound size={21} />
 </Link>
-
         </div>
 
         {/* Mobile Hamburger Button */}
