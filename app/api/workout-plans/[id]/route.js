@@ -4,19 +4,20 @@ import mongoose from "mongoose";
 
 import connectDB from "@/lib/db";
 import WorkoutPlan from "@/models/WorkoutPlan";
-import { requirePermission } from "@/lib/auth";
+import Member from "@/models/Member";
+import { requirePermission, getCurrentUser } from "@/lib/auth";
 
 // GET: Fetch a single workout plan
 export async function GET(request, { params }) {
   try {
     await connectDB();
 
-    const access = await requirePermission("workoutPlans.view");
+    const user = await getCurrentUser();
 
-    if (!access.authorized) {
+    if (!user) {
       return NextResponse.json(
-        { success: false, message: access.message },
-        { status: access.status }
+        { success: false, message: "Authentication required. Please login." },
+        { status: 401 }
       );
     }
 
@@ -29,8 +30,45 @@ export async function GET(request, { params }) {
       );
     }
 
-    const workoutPlan = await WorkoutPlan.findById(id)
-      .populate("createdBy", "name email");
+    let filter = { _id: id };
+
+    if (user.role === "member") {
+      const member = await Member.findOne({ userId: user.userId }).select("_id");
+
+      if (!member) {
+        return NextResponse.json(
+          { success: false, message: "Member profile not found." },
+          { status: 404 }
+        );
+      }
+
+      filter.assignedMembers = member._id;
+      filter.isActive = true;
+    } else {
+      const access = await requirePermission("workoutPlans.view");
+
+      if (!access.authorized) {
+        return NextResponse.json(
+          { success: false, message: access.message },
+          { status: access.status }
+        );
+      }
+
+      if (!["admin", "trainer"].includes(user.role)) {
+        return NextResponse.json(
+          { success: false, message: "You are not allowed to access workout plans." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const workoutPlan = await WorkoutPlan.findOne(filter)
+      .populate("createdBy", "name email")
+      .populate("assignedMembers", "userId")
+      .populate({
+        path: "assignedMembers",
+        populate: { path: "userId", select: "name email" },
+      });
 
     if (!workoutPlan) {
       return NextResponse.json(
@@ -48,16 +86,13 @@ export async function GET(request, { params }) {
     console.error("Get workout plan error:", error);
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "An unexpected error occurred. Please try again later.",
-      },
+      { success: false, message: "An unexpected error occurred. Please try again later." },
       { status: 500 }
     );
   }
 }
 
-// PUT: Update a workout plan
+// PUT: Update workout plan and assigned members
 export async function PUT(request, { params }) {
   try {
     await connectDB();
@@ -68,6 +103,13 @@ export async function PUT(request, { params }) {
       return NextResponse.json(
         { success: false, message: access.message },
         { status: access.status }
+      );
+    }
+
+    if (!["admin", "trainer"].includes(access.user.role)) {
+      return NextResponse.json(
+        { success: false, message: "You are not allowed to update workout plans." },
+        { status: 403 }
       );
     }
 
@@ -90,6 +132,7 @@ export async function PUT(request, { params }) {
       durationInWeeks,
       exercises,
       isActive,
+      assignedMembers,
     } = body;
 
     const updateData = {};
@@ -115,11 +158,7 @@ export async function PUT(request, { params }) {
     }
 
     if (goal !== undefined) {
-      const allowedGoals = [
-        "weight-loss",
-        "muscle-gain",
-        "general-fitness",
-      ];
+      const allowedGoals = ["weight-loss", "muscle-gain", "general-fitness"];
 
       if (!allowedGoals.includes(goal)) {
         return NextResponse.json(
@@ -131,11 +170,7 @@ export async function PUT(request, { params }) {
     }
 
     if (difficulty !== undefined) {
-      const allowedDifficulties = [
-        "beginner",
-        "intermediate",
-        "advanced",
-      ];
+      const allowedDifficulties = ["beginner", "intermediate", "advanced"];
 
       if (!allowedDifficulties.includes(difficulty)) {
         return NextResponse.json(
@@ -147,10 +182,7 @@ export async function PUT(request, { params }) {
     }
 
     if (durationInWeeks !== undefined) {
-      if (
-        !Number.isInteger(durationInWeeks) ||
-        durationInWeeks < 1
-      ) {
+      if (!Number.isInteger(durationInWeeks) || durationInWeeks < 1) {
         return NextResponse.json(
           { success: false, message: "Duration must be a positive number of weeks." },
           { status: 400 }
@@ -174,8 +206,7 @@ export async function PUT(request, { params }) {
             (exercise.restInSeconds === undefined ||
               (Number.isInteger(exercise.restInSeconds) &&
                 exercise.restInSeconds >= 0)) &&
-            (exercise.notes === undefined ||
-              typeof exercise.notes === "string")
+            (exercise.notes === undefined || typeof exercise.notes === "string")
         );
 
       if (!validExercises) {
@@ -198,6 +229,38 @@ export async function PUT(request, { params }) {
       updateData.isActive = isActive;
     }
 
+    // Validate and update assigned members
+    if (assignedMembers !== undefined) {
+      if (
+        !Array.isArray(assignedMembers) ||
+        !assignedMembers.every((memberId) =>
+          mongoose.isValidObjectId(memberId)
+        )
+      ) {
+        return NextResponse.json(
+          { success: false, message: "Please provide valid member IDs." },
+          { status: 400 }
+        );
+      }
+
+      const uniqueMemberIds = [...new Set(assignedMembers.map(String))];
+
+      if (uniqueMemberIds.length > 0) {
+        const validMembers = await Member.countDocuments({
+          _id: { $in: uniqueMemberIds },
+        });
+
+        if (validMembers !== uniqueMemberIds.length) {
+          return NextResponse.json(
+            { success: false, message: "One or more selected members were not found." },
+            { status: 400 }
+          );
+        }
+      }
+
+      updateData.assignedMembers = uniqueMemberIds;
+    }
+
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
         { success: false, message: "Please provide at least one field to update." },
@@ -209,7 +272,12 @@ export async function PUT(request, { params }) {
       id,
       { $set: updateData },
       { new: true, runValidators: true }
-    ).populate("createdBy", "name email");
+    )
+      .populate("createdBy", "name email")
+      .populate({
+        path: "assignedMembers",
+        populate: { path: "userId", select: "name email" },
+      });
 
     if (!workoutPlan) {
       return NextResponse.json(
@@ -233,10 +301,7 @@ export async function PUT(request, { params }) {
       );
     }
 
-    if (
-      error.name === "ValidationError" ||
-      error.name === "CastError"
-    ) {
+    if (error.name === "ValidationError" || error.name === "CastError") {
       return NextResponse.json(
         { success: false, message: error.message },
         { status: 400 }
@@ -244,10 +309,7 @@ export async function PUT(request, { params }) {
     }
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "An unexpected error occurred. Please try again later.",
-      },
+      { success: false, message: "An unexpected error occurred. Please try again later." },
       { status: 500 }
     );
   }
@@ -264,6 +326,13 @@ export async function DELETE(request, { params }) {
       return NextResponse.json(
         { success: false, message: access.message },
         { status: access.status }
+      );
+    }
+
+    if (!["admin", "trainer"].includes(access.user.role)) {
+      return NextResponse.json(
+        { success: false, message: "You are not allowed to delete workout plans." },
+        { status: 403 }
       );
     }
 
@@ -293,10 +362,7 @@ export async function DELETE(request, { params }) {
     console.error("Delete workout plan error:", error);
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "An unexpected error occurred. Please try again later.",
-      },
+      { success: false, message: "An unexpected error occurred. Please try again later." },
       { status: 500 }
     );
   }

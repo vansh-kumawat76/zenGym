@@ -4,26 +4,72 @@ import mongoose from "mongoose";
 
 import connectDB from "@/lib/db";
 import WorkoutPlan from "@/models/WorkoutPlan";
-import { requirePermission } from "@/lib/auth";
-
-// GET: Fetch all workout plans
+import Member from "@/models/Member";
+import { requirePermission, getCurrentUser } from "@/lib/auth";
 export async function GET() {
   try {
     await connectDB();
 
-    const access = await requirePermission("workoutPlans.view");
+    const user = await getCurrentUser();
 
-    if (!access.authorized) {
+    if (!user) {
       return NextResponse.json(
         {
           success: false,
-          message: access.message,
+          message: "Authentication required. Please login.",
         },
-        { status: access.status }
+        { status: 401 }
       );
     }
 
-    const workoutPlans = await WorkoutPlan.find()
+    let filter = {};
+
+    // Member can only see assigned active workout plans
+    if (user.role === "member") {
+      const member = await Member.findOne({
+        userId: user.userId,
+      }).select("_id");
+
+      if (!member) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Member profile not found.",
+          },
+          { status: 404 }
+        );
+      }
+
+      filter = {
+        assignedMembers: member._id,
+        isActive: true,
+      };
+    } else {
+      // Admin and trainer permission check
+      const access = await requirePermission("workoutPlans.view");
+
+      if (!access.authorized) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: access.message,
+          },
+          { status: access.status }
+        );
+      }
+
+      if (!["admin", "trainer"].includes(user.role)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "You are not allowed to access workout plans.",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    const workoutPlans = await WorkoutPlan.find(filter)
       .populate("createdBy", "name email")
       .sort({ createdAt: -1 });
 
@@ -48,7 +94,7 @@ export async function GET() {
   }
 }
 
-// POST: Create a workout plan
+// POST: Create a workout plan and assign members
 export async function POST(request) {
   try {
     await connectDB();
@@ -65,6 +111,16 @@ export async function POST(request) {
       );
     }
 
+    if (!["admin", "trainer"].includes(access.user.role)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "You are not allowed to create workout plans.",
+        },
+        { status: 403 }
+      );
+    }
+
     const {
       name,
       description,
@@ -72,14 +128,12 @@ export async function POST(request) {
       difficulty,
       durationInWeeks,
       exercises,
+      assignedMembers = [],
     } = await request.json();
 
     if (typeof name !== "string" || !name.trim()) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide a valid workout plan name.",
-        },
+        { success: false, message: "Please provide a valid workout plan name." },
         { status: 400 }
       );
     }
@@ -92,10 +146,7 @@ export async function POST(request) {
 
     if (!allowedGoals.includes(goal)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide a valid workout goal.",
-        },
+        { success: false, message: "Please provide a valid workout goal." },
         { status: 400 }
       );
     }
@@ -111,76 +162,79 @@ export async function POST(request) {
       !allowedDifficulties.includes(difficulty)
     ) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide a valid difficulty level.",
-        },
+        { success: false, message: "Please provide a valid difficulty level." },
+        { status: 400 }
+      );
+    }
+
+    if (!Number.isInteger(durationInWeeks) || durationInWeeks < 1) {
+      return NextResponse.json(
+        { success: false, message: "Duration must be a positive number of weeks." },
         { status: 400 }
       );
     }
 
     if (
-      !Number.isInteger(durationInWeeks) ||
-      durationInWeeks < 1
+      !Array.isArray(exercises) ||
+      !exercises.every(
+        (exercise) =>
+          exercise &&
+          typeof exercise.name === "string" &&
+          exercise.name.trim() &&
+          Number.isInteger(exercise.sets) &&
+          exercise.sets >= 1 &&
+          Number.isInteger(exercise.reps) &&
+          exercise.reps >= 1 &&
+          (exercise.restInSeconds === undefined ||
+            (Number.isInteger(exercise.restInSeconds) &&
+              exercise.restInSeconds >= 0)) &&
+          (exercise.notes === undefined ||
+            typeof exercise.notes === "string")
+      )
     ) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Duration must be a positive number of weeks.",
-        },
+        { success: false, message: "Please provide valid workout exercises." },
+        { status: 400 }
+      );
+    }
+
+    if (description !== undefined && typeof description !== "string") {
+      return NextResponse.json(
+        { success: false, message: "Description must be a string." },
         { status: 400 }
       );
     }
 
     if (
-      exercises !== undefined &&
-      (!Array.isArray(exercises) ||
-        !exercises.every(
-          (exercise) =>
-            exercise &&
-            typeof exercise.name === "string" &&
-            exercise.name.trim() &&
-            Number.isInteger(exercise.sets) &&
-            exercise.sets >= 1 &&
-            Number.isInteger(exercise.reps) &&
-            exercise.reps >= 1 &&
-            (exercise.restInSeconds === undefined ||
-              (Number.isInteger(exercise.restInSeconds) &&
-                exercise.restInSeconds >= 0)) &&
-            (exercise.notes === undefined ||
-              typeof exercise.notes === "string")
-        ))
+      !Array.isArray(assignedMembers) ||
+      !assignedMembers.every((id) => mongoose.isValidObjectId(id))
     ) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide valid workout exercises.",
-        },
+        { success: false, message: "Please provide valid member IDs." },
         { status: 400 }
       );
     }
 
-    if (
-      description !== undefined &&
-      typeof description !== "string"
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Description must be a string.",
-        },
-        { status: 400 }
-      );
+    const uniqueMemberIds = [...new Set(assignedMembers.map(String))];
+
+    if (uniqueMemberIds.length > 0) {
+      const validMembers = await Member.countDocuments({
+        _id: { $in: uniqueMemberIds },
+      });
+
+      if (validMembers !== uniqueMemberIds.length) {
+        return NextResponse.json(
+          { success: false, message: "One or more selected members were not found." },
+          { status: 400 }
+        );
+      }
     }
 
     const userId = access.user.userId;
 
     if (!userId || !mongoose.isValidObjectId(userId)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Unable to identify the current user.",
-        },
+        { success: false, message: "Unable to identify the current user." },
         { status: 401 }
       );
     }
@@ -191,7 +245,8 @@ export async function POST(request) {
       goal,
       difficulty: difficulty || "beginner",
       durationInWeeks,
-      exercises: exercises || [],
+      exercises,
+      assignedMembers: uniqueMemberIds,
       createdBy: userId,
     });
 
@@ -208,10 +263,7 @@ export async function POST(request) {
 
     if (error instanceof SyntaxError) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid request data.",
-        },
+        { success: false, message: "Invalid request data." },
         { status: 400 }
       );
     }
@@ -221,10 +273,7 @@ export async function POST(request) {
       error.name === "CastError"
     ) {
       return NextResponse.json(
-        {
-          success: false,
-          message: error.message,
-        },
+        { success: false, message: error.message },
         { status: 400 }
       );
     }

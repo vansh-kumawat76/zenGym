@@ -2,15 +2,56 @@
 import connectDB from "@/lib/db";
 import { NextResponse } from "next/server";
 import Attendance from "@/models/Attendance";
-import {requirePermission} from "@/lib/auth"
+import { requirePermission, getCurrentUser } from "@/lib/auth";
 import Member from "@/models/Member";
+
 
 
 export async function GET(request) {
   try {
     await connectDB();
 
-    const attendance = await Attendance.find()
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Authentication required. Please login.",
+        },
+        { status: 401 }
+      );
+    }
+
+    let filter = {};
+
+    if (user.role === "member") {
+      const member = await Member.findOne({
+        userId: user.userId,
+      }).select("_id");
+
+      if (!member) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Member profile not found.",
+          },
+          { status: 404 }
+        );
+      }
+
+      filter.memberId = member._id;
+    } else if (!["admin", "trainer"].includes(user.role)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "You are not authorized to view attendance.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const attendance = await Attendance.find(filter)
       .populate({
         path: "memberId",
         populate: {
@@ -29,6 +70,8 @@ export async function GET(request) {
       { status: 200 }
     );
   } catch (error) {
+    console.error("Attendance fetch error:", error);
+
     return NextResponse.json(
       {
         success: false,
@@ -38,6 +81,7 @@ export async function GET(request) {
     );
   }
 }
+
 
 export async function POST(request) {
   try {

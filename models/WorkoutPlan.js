@@ -72,7 +72,12 @@ const workoutPlanSchema = new mongoose.Schema(
       type: [exerciseSchema],
       default: [],
     },
-
+assignedMembers: [
+  {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Member",
+  },
+],
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
