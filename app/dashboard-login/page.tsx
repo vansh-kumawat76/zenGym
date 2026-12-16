@@ -279,12 +279,12 @@ export default function DashboardLoginPage() {
 
                 {/* Forgot Password */}
                 <motion.div variants={item} className="flex justify-end">
-                  <a
-                    href="/forgot-password"
-                    className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
-                  >
-                    Forgot Password?
-                  </a>
+                 <a
+  href="/forgot-password?portal=admin"
+  className="text-sm font-medium text-amber-400 transition hover:text-amber-300"
+>
+  Forgot Password?
+</a>
                 </motion.div>
 
                 {/* Submit */}
