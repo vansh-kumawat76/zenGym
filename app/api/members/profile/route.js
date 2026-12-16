@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import Member from "@/models/Member";
-
+import MembershipPlan from "@/models/MembershipPlan";
 export async function GET() {
   try {
     await connectDB();
