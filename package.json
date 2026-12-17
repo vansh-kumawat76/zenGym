@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
+    "@marsidev/react-turnstile": "^1.7.0",
     "@react-oauth/google": "^0.13.5",
     "@sendgrid/mail": "^8.1.6",
     "@upstash/ratelimit": "^2.2.4",
