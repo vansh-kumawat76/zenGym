@@ -165,15 +165,30 @@ export default function AddTrainerModal({
         setError(response.data.message || "Unable to create trainer.");
       }
     } catch (error) {
-      if (isAxiosError(error)) {
-        setError(
-          error.response?.data?.message ||
-            "Unable to create trainer. Please try again."
-        );
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
-    } finally {
+  if (isAxiosError(error)) {
+    const responseData = error.response?.data;
+
+    if (responseData?.errors?.email?.length) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: responseData.errors.email[0],
+      }));
+      setError("");
+    } else {
+      setError(
+        responseData?.message ||
+          "Unable to create trainer. Please try again."
+      );
+    }
+
+    toast.error(
+      responseData?.message || "Unable to create trainer."
+    );
+  } else {
+    setError("Something went wrong. Please try again.");
+    toast.error("Something went wrong. Please try again.");
+  }
+} finally {
       setSubmitting(false);
     }
   };
