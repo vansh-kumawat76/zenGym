@@ -140,6 +140,7 @@ export default function SignupPage() {
     handleSubmit,
     watch,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
@@ -155,22 +156,34 @@ export default function SignupPage() {
     }
   };
 
-  const onSubmit = async (data: SignupFormData) => {
-    try {
-      const response = await api.post("/api/auth/signup", data);
-      toast.success(response.data.message || "Account created successfully!");
-      reset();
-    } catch (error) {
-      shake();
-      if (isAxiosError(error)) {
-        toast.error(
-          error.response?.data?.message || "Unable to create account. Please try again."
-        );
-      } else {
-        toast.error("Something went wrong. Please try again.");
+ const onSubmit = async (data: SignupFormData) => {
+  try {
+    const response = await api.post("/api/auth/signup", data);
+
+    toast.success(response.data.message || "Account created successfully!");
+    reset();
+  } catch (error) {
+    shake();
+
+    if (isAxiosError(error)) {
+      const responseData = error.response?.data;
+
+      if (responseData?.errors?.email?.length) {
+        setError("email", {
+          type: "server",
+          message: responseData.errors.email[0],
+        });
       }
+
+      toast.error(
+        responseData?.message ||
+          "Unable to create account. Please try again."
+      );
+    } else {
+      toast.error("Something went wrong. Please try again.");
     }
-  };
+  }
+};
 
   return (
     <MotionConfig reducedMotion="user">

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { X, UserPlus } from "lucide-react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
+import { toast } from "react-toastify";
 
 type AddUserModalProps = {
   onClose: () => void;
@@ -90,52 +91,65 @@ export default function AddUserModal({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
 
-    const newErrors: FormErrors = {
-      name: validateField("name", formData.name),
-      email: validateField("email", formData.email),
-      phone: validateField("phone", formData.phone),
-      password: validateField("password", formData.password),
-    };
-
-    setErrors(newErrors);
-
-    if (Object.values(newErrors).some(Boolean)) return;
-
-    try {
-      setSubmitting(true);
-      setApiError("");
-
-      const response = await api.post("/api/users", {
-        ...formData,
-        name: formData.name.trim(),
-        email: formData.email.trim().toLowerCase(),
-        phone: formData.phone.trim(),
-      });
-
-      if (response.data.success) {
-        onSuccess();
-        onClose();
-      } else {
-        setApiError(
-          response.data.message || "Unable to create user."
-        );
-      }
-    } catch (error) {
-      if (isAxiosError(error)) {
-        setApiError(
-          error.response?.data?.message ||
-            "Unable to create user. Please try again."
-        );
-      } else {
-        setApiError("An unexpected error occurred.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
+  const newErrors: FormErrors = {
+    name: validateField("name", formData.name),
+    email: validateField("email", formData.email),
+    phone: validateField("phone", formData.phone),
+    password: validateField("password", formData.password),
   };
+
+  setErrors(newErrors);
+
+  if (Object.values(newErrors).some(Boolean)) return;
+
+  try {
+    setSubmitting(true);
+    setApiError("");
+
+    const response = await api.post("/api/users", {
+      ...formData,
+      name: formData.name.trim(),
+      email: formData.email.trim().toLowerCase(),
+      phone: formData.phone.trim(),
+    });
+
+    if (response.data.success) {
+      toast.success(response.data.message || "User created successfully.");
+      onSuccess();
+      onClose();
+    } else {
+      setApiError(response.data.message || "Unable to create user.");
+    }
+  } catch (error) {
+    if (isAxiosError(error)) {
+      const responseData = error.response?.data;
+
+      if (responseData?.errors?.email?.length) {
+        setErrors((prev) => ({
+          ...prev,
+          email: responseData.errors.email[0],
+        }));
+        setApiError("");
+      } else {
+        setApiError(
+          responseData?.message || "Unable to create user. Please try again."
+        );
+      }
+
+      toast.error(
+        responseData?.message || "Unable to create user."
+      );
+    } else {
+      setApiError("An unexpected error occurred.");
+      toast.error("An unexpected error occurred.");
+    }
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   const inputClass = (field: keyof FormErrors) =>
     `w-full rounded-xl border ${

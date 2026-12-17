@@ -8,6 +8,7 @@ import {
   getPaginationParams,
   getPaginationMeta,
 } from "@/lib/pagination";
+import { isDisposable } from "@/lib/validations/disposableEmail";
 
 // CREATE USER
 export async function POST(request) {
@@ -68,6 +69,21 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+
+    // BLOCK DISPOSABLE EMAILS
+    if (isDisposable(normalizedEmail)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Temporary or disposable email addresses are not allowed. Please use your personal email address.",
+          errors: {
+            email: ["Disposable email addresses are not allowed."],
+          },
+        },
+        { status: 400 }
+      );
+    }
 
     const existUser = await User.findOne({
       email: normalizedEmail,
