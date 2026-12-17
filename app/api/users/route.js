@@ -4,6 +4,10 @@ import connectDB from "@/lib/db";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import { requirePermission } from "@/lib/auth";
+import {
+  getPaginationParams,
+  getPaginationMeta,
+} from "@/lib/pagination";
 
 // CREATE USER
 export async function POST(request) {
@@ -53,11 +57,7 @@ export async function POST(request) {
       );
     }
 
-    // Only Admin can create Admin or Trainer accounts
-    if (
-      access.user.role !== "admin" &&
-      role !== "member"
-    ) {
+    if (access.user.role !== "admin" && role !== "member") {
       return NextResponse.json(
         {
           success: false,
@@ -133,8 +133,8 @@ export async function POST(request) {
   }
 }
 
-// GET ALL USERS
-export async function GET() {
+// GET USERS WITH PAGINATION
+export async function GET(request) {
   try {
     await connectDB();
 
@@ -150,15 +150,31 @@ export async function GET() {
       );
     }
 
-    const users = await User.find()
-      .select("-passwordHash")
-      .sort({ createdAt: -1 });
+    const searchParams = new URL(request.url).searchParams;
+
+    const { page, limit, skip } =
+      getPaginationParams(searchParams);
+
+    const [users, totalRecords] = await Promise.all([
+      User.find()
+        .select("-passwordHash")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      User.countDocuments(),
+    ]);
 
     return NextResponse.json(
       {
         success: true,
         message: "Users retrieved successfully.",
         data: users,
+        pagination: getPaginationMeta(
+          page,
+          limit,
+          totalRecords
+        ),
       },
       { status: 200 }
     );

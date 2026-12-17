@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import signupSchema from "@/lib/validations/signupSchema";
 import Member from "@/models/Member";
+import { isDisposable } from "@/lib/validations/disposableEmail";
 export async function POST(request) {
     try {
   await connectDB();
@@ -23,6 +24,21 @@ if (!validation.success) {
 }
 
 const { name, email, phone, password } = validation.data;
+
+  if (isDisposable(email)) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Temporary or disposable email addresses are not allowed. Please use your personal email address.",
+      errors: {
+        email: [
+          "Disposable email addresses are not allowed.",
+        ],
+      },
+    },
+    { status: 400 }
+  );
+}
   
  const normalizedEmail = email;
   const existUser = await User.findOne({ email : normalizedEmail });
