@@ -181,16 +181,31 @@ export default function EditTrainerModal({
       } else {
         setError(response.data.message || "Unable to update trainer.");
       }
-    } catch (error) {
-      if (isAxiosError(error)) {
-        setError(
-          error.response?.data?.message ||
-            "Unable to update trainer. Please try again."
-        );
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
-    } finally {
+   } catch (error) {
+  if (isAxiosError(error)) {
+    const responseData = error.response?.data;
+
+    if (responseData?.errors?.email?.length) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: responseData.errors.email[0],
+      }));
+      setError("");
+    } else {
+      setError(
+        responseData?.message ||
+          "Unable to update trainer. Please try again."
+      );
+    }
+
+    toast.error(
+      responseData?.message || "Unable to update trainer."
+    );
+  } else {
+    setError("Something went wrong. Please try again.");
+    toast.error("Something went wrong. Please try again.");
+  }
+} finally {
       setSubmitting(false);
     }
   };

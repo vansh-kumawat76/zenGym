@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import { requirePermission } from "@/lib/auth";
-
+import { isDisposable } from "@/lib/validations/disposableEmail";
 // GET USER BY ID
 export async function GET(request, context) {
   try {
@@ -94,10 +94,25 @@ export async function PUT(request, context) {
       updateData.name = name.trim();
     }
 
-    if (email !== undefined) {
-      updateData.email = email.trim().toLowerCase();
-    }
+   if (email !== undefined) {
+  const normalizedEmail = email.trim().toLowerCase();
 
+  if (isDisposable(normalizedEmail)) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "Temporary or disposable email addresses are not allowed. Please use your personal email address.",
+        errors: {
+          email: ["Disposable email addresses are not allowed."],
+        },
+      },
+      { status: 400 }
+    );
+  }
+
+  updateData.email = normalizedEmail;
+}
     if (phone !== undefined) {
       updateData.phone = phone;
     }

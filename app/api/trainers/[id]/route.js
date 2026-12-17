@@ -4,6 +4,7 @@ import connectDB from "@/lib/db";
 import Trainer from "@/models/Trainer";
 import mongoose from "mongoose";
 import { requirePermission } from "@/lib/auth";
+import { isDisposable } from "@/lib/validations/disposableEmail";
 // GET: Single Trainer
 export async function GET(request, { params }) {
   try {
@@ -87,13 +88,25 @@ if (!access.authorized) {
       "status",
     ];
 
-    const updateData = {};
+   if (body.email !== undefined) {
+  const normalizedEmail = body.email.trim().toLowerCase();
 
-    for (const field of allowedFields) {
-      if (body[field] !== undefined) {
-        updateData[field] = body[field];
-      }
-    }
+  if (isDisposable(normalizedEmail)) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "Temporary or disposable email addresses are not allowed. Please use your personal email address.",
+        errors: {
+          email: ["Disposable email addresses are not allowed."],
+        },
+      },
+      { status: 400 }
+    );
+  }
+
+  updateData.email = normalizedEmail;
+}
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
