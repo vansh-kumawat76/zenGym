@@ -8,7 +8,7 @@ import api from "@/lib/axios";
 import Loading from "@/components/common/Loading";
 import ErrorMessage from "@/components/common/ErrorMessage";
 import AddEditModal from "@/components/common/AddEditModal";
-
+import { toast } from "react-toastify";
 type UserRole = "admin" | "trainer" | "member";
 
 type User = {
@@ -165,16 +165,31 @@ export default function EditUserModal({
           response.data.message || "Unable to update user."
         );
       }
-    } catch (error) {
-      if (isAxiosError(error)) {
-        setApiError(
-          error.response?.data?.message ||
-            "Unable to update user. Please try again."
-        );
-      } else {
-        setApiError("An unexpected error occurred.");
-      }
-    } finally {
+    }  catch (error) {
+  if (isAxiosError(error)) {
+    const responseData = error.response?.data;
+
+    if (responseData?.errors?.email?.length) {
+      setErrors((prev) => ({
+        ...prev,
+        email: responseData.errors.email[0],
+      }));
+      setApiError("");
+    } else {
+      setApiError(
+        responseData?.message ||
+          "Unable to update user. Please try again."
+      );
+    }
+
+    toast.error(
+      responseData?.message || "Unable to update user."
+    );
+  } else {
+    setApiError("An unexpected error occurred.");
+    toast.error("Something went wrong. Please try again.");
+  }
+} finally {
       setSubmitting(false);
     }
   };
