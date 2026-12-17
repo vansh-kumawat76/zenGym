@@ -23,6 +23,8 @@ import {
   Pie,
   Cell,
   Legend,
+  LineChart,
+  Line
 } from "recharts";
 
 import api from "@/lib/axios";
@@ -47,6 +49,14 @@ type DashboardData = {
   }[];
 };
 
+type AttendanceData = {
+  date: string;
+  day: string;
+  present: number;
+  absent: number;
+  late: number;
+};
+
 const COLORS = [
   "#f97316",
   "#ef4444",
@@ -66,7 +76,8 @@ export default function DashboardContent() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
+  const [attendanceData, setAttendanceData] = useState<AttendanceData[]>([]);
+const [attendanceLoading, setAttendanceLoading] = useState(true);
   const fetchDashboard = async () => {
     try {
       setLoading(true);
@@ -90,9 +101,25 @@ export default function DashboardContent() {
       setLoading(false);
     }
   };
+const fetchAttendance = async () => {
+  try {
+    setAttendanceLoading(true);
 
+    const response = await api.get("/api/dashboard/attendance");
+
+    if (response.data.success) {
+      setAttendanceData(response.data.data);
+    }
+  } catch (error) {
+    console.error("Attendance analytics error:", error);
+    setAttendanceData([]);
+  } finally {
+    setAttendanceLoading(false);
+  }
+};
   useEffect(() => {
     fetchDashboard();
+    fetchAttendance();
   }, []);
 
   const stats = [
@@ -149,7 +176,10 @@ export default function DashboardContent() {
         </div>
 
         <button
-          onClick={fetchDashboard}
+          onClick={() => {
+  fetchDashboard();
+  fetchAttendance();
+}}
           disabled={loading}
           className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-sm transition disabled:opacity-50"
         >
@@ -341,6 +371,94 @@ export default function DashboardContent() {
           </div>
         </div>
       </div>
+
+{/* Attendance Analytics */}
+<div className="mt-8 bg-slate-900 border border-slate-800 rounded-xl p-5">
+  <div className="mb-6">
+    <h2 className="text-lg font-bold">Attendance Analytics</h2>
+    <p className="text-sm text-slate-400 mt-1">
+      Daily attendance overview for the last 7 days
+    </p>
+  </div>
+
+  <div className="h-[320px]">
+    {attendanceLoading ? (
+      <div className="h-full flex items-center justify-center text-slate-400">
+        Loading attendance data...
+      </div>
+    ) : attendanceData.length > 0 ? (
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={attendanceData}
+          margin={{ top: 10, right: 15, left: 0, bottom: 0 }}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="#334155"
+            vertical={false}
+          />
+
+          <XAxis
+            dataKey="day"
+            stroke="#94a3b8"
+            tickLine={false}
+            axisLine={false}
+          />
+
+          <YAxis
+            stroke="#94a3b8"
+            tickLine={false}
+            axisLine={false}
+            allowDecimals={false}
+          />
+
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "#0f172a",
+              border: "1px solid #334155",
+              borderRadius: "10px",
+              color: "#fff",
+            }}
+          />
+
+          <Legend />
+
+          <Line
+            type="monotone"
+            dataKey="present"
+            name="Present"
+            stroke="#22c55e"
+            strokeWidth={3}
+            dot={{ r: 4 }}
+            activeDot={{ r: 6 }}
+          />
+
+          <Line
+            type="monotone"
+            dataKey="absent"
+            name="Absent"
+            stroke="#ef4444"
+            strokeWidth={3}
+            dot={{ r: 4 }}
+          />
+
+          <Line
+            type="monotone"
+            dataKey="late"
+            name="Late"
+            stroke="#eab308"
+            strokeWidth={3}
+            dot={{ r: 4 }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    ) : (
+      <div className="h-full flex items-center justify-center text-slate-400">
+        No attendance data available.
+      </div>
+    )}
+  </div>
+</div>
 
       {/* Recent Members */}
       <RecentMembers />
