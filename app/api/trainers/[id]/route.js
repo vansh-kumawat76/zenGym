@@ -51,21 +51,24 @@ if (!access.authorized) {
   }
 }
 
+
 // PUT: Update Trainer
 export async function PUT(request, { params }) {
   try {
     await connectDB();
-     const access = await requirePermission("trainers.update");
 
-if (!access.authorized) {
-  return NextResponse.json(
-    {
-      success: false,
-      message: access.message,
-    },
-    { status: access.status }
-  );
-}
+    const access = await requirePermission("trainers.update");
+
+    if (!access.authorized) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+        },
+        { status: access.status }
+      );
+    }
+
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -88,25 +91,33 @@ if (!access.authorized) {
       "status",
     ];
 
-   if (body.email !== undefined) {
-  const normalizedEmail = body.email.trim().toLowerCase();
+    const updateData = {};
 
-  if (isDisposable(normalizedEmail)) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "Temporary or disposable email addresses are not allowed. Please use your personal email address.",
-        errors: {
-          email: ["Disposable email addresses are not allowed."],
-        },
-      },
-      { status: 400 }
-    );
-  }
+    allowedFields.forEach((field) => {
+      if (body[field] !== undefined) {
+        updateData[field] = body[field];
+      }
+    });
 
-  updateData.email = normalizedEmail;
-}
+    if (updateData.email !== undefined) {
+      const normalizedEmail = updateData.email.trim().toLowerCase();
+
+      if (isDisposable(normalizedEmail)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Temporary or disposable email addresses are not allowed. Please use your personal email address.",
+            errors: {
+              email: ["Disposable email addresses are not allowed."],
+            },
+          },
+          { status: 400 }
+        );
+      }
+
+      updateData.email = normalizedEmail;
+    }
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
@@ -134,12 +145,15 @@ if (!access.authorized) {
       data: trainer,
     });
   } catch (error) {
+    console.error("UPDATE TRAINER ERROR:", error);
+
     return NextResponse.json(
       { success: false, message: "Failed to update trainer" },
       { status: 500 }
     );
   }
 }
+
 
 // DELETE: Delete Trainer
 export async function DELETE(request, { params }) {
