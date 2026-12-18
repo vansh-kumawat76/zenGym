@@ -27,6 +27,7 @@ interface Trainer {
   specialization: string;
   experience: number;
   salary: number;
+  image : string;
   availability: "Available" | "Unavailable";
   status: "Active" | "Inactive";
 }
