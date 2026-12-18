@@ -1,6 +1,8 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import cloudinaryImages from "@/lib/cloudinary-images";
@@ -138,8 +140,16 @@ const Heading = ({ title, sub }: { title: string; sub: string }) => (
   </div>
 );
 
-export default function GymSections({ onJoin }: { onJoin?: () => void }) {
+    export default function GymSections({ onJoin }: { onJoin?: () => void }) {
   const router = useRouter();
+
+  const [selectedItem, setSelectedItem] = useState<{
+    title: string;
+    description: string;
+    img: string;
+    category: "Program" | "Trainer";
+  } | null>(null);
+
   const handleJoin = onJoin ?? (() => router.push("/signup"));
 
   return (
@@ -160,12 +170,33 @@ export default function GymSections({ onJoin }: { onJoin?: () => void }) {
 
         <div className="grid auto-rows-[260px] gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PROGRAMS.map((p, i) => (
-            <motion.article
-              key={p.title}
-              className={`group relative overflow-hidden rounded-2xl bg-zinc-900 ${
-                p.tall ? "row-span-2" : ""
-              }`}
-            >
+           <motion.article
+  key={p.title}
+  onClick={() =>
+    setSelectedItem({
+      title: p.title,
+      description: p.text,
+      img: p.img,
+      category: "Program",
+    })
+  }
+  role="button"
+  tabIndex={0}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSelectedItem({
+        title: p.title,
+        description: p.text,
+        img: p.img,
+        category: "Program",
+      });
+    }
+  }}
+  className={`group relative cursor-pointer overflow-hidden rounded-2xl bg-zinc-900 ${
+    p.tall ? "row-span-2" : ""
+  }`}
+>
               <img
                 src={p.img}
                 alt={`${p.title} fitness training program at ZenGym`}
@@ -199,7 +230,32 @@ export default function GymSections({ onJoin }: { onJoin?: () => void }) {
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {TRAINERS.map((t, i) => (
-              <motion.div key={t.name} {...stagger(i)} className="group">
+              <motion.div
+  key={t.name}
+  {...stagger(i)}
+  className="group cursor-pointer"
+  role="button"
+  tabIndex={0}
+  onClick={() =>
+    setSelectedItem({
+      title: t.name,
+      description: t.role,
+      img: t.img,
+      category: "Trainer",
+    })
+  }
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSelectedItem({
+        title: t.name,
+        description: t.role,
+        img: t.img,
+        category: "Trainer",
+      });
+    }
+  }}
+>
                 <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-zinc-900">
                   <div
                     className="absolute inset-0 bg-cover bg-center grayscale transition duration-500 group-hover:scale-105 group-hover:grayscale-0"
@@ -386,6 +442,74 @@ export default function GymSections({ onJoin }: { onJoin?: () => void }) {
           <span>© 2026 ZenGym. All rights reserved.</span>
         </div>
       </footer>
+            {/* IMAGE DETAILS MODAL */}
+      <AnimatePresence>
+        {selectedItem && (
+          <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedItem(null)}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="details-title"
+              className="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111114] shadow-2xl"
+              initial={{ opacity: 0, scale: 0.9, y: 30 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 30 }}
+              transition={{ duration: 0.3 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedItem(null)}
+                aria-label="Close details"
+                className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white transition hover:bg-[var(--accent)]"
+              >
+                <X size={22} />
+              </button>
+
+              <img
+                src={selectedItem.img}
+                alt={selectedItem.title}
+                className="h-64 w-full object-cover sm:h-80"
+              />
+
+              <div className="p-7 sm:p-9">
+                <span className="text-sm font-bold uppercase tracking-[3px] text-[var(--accent)]">
+                  {selectedItem.category}
+                </span>
+
+                <h2
+                  id="details-title"
+                  className="mt-3 text-3xl font-black uppercase text-white sm:text-4xl"
+                >
+                  {selectedItem.title}
+                </h2>
+
+                <p className="mt-4 leading-7 text-zinc-400">
+                  {selectedItem.description}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedItem(null)}
+                  className="mt-7 rounded-xl px-7 py-3 font-bold uppercase tracking-wider text-[var(--on-accent)] transition hover:scale-105"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, var(--accent), var(--accent2))",
+                  }}
+                >
+                  Close Details
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
