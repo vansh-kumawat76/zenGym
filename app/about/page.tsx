@@ -456,7 +456,7 @@ const Heading = ({ title, sub }: { title: string; sub: string }) => (
               role="dialog"
               aria-modal="true"
               aria-labelledby="details-title"
-              className="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#111114] shadow-2xl"
+              className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-3xl border border-white/10 bg-[#111114] shadow-2xl"
               initial={{ opacity: 0, scale: 0.9, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 30 }}
@@ -475,7 +475,7 @@ const Heading = ({ title, sub }: { title: string; sub: string }) => (
               <img
                 src={selectedItem.img}
                 alt={selectedItem.title}
-                className="h-64 w-full object-cover sm:h-80"
+                className="h-52 w-full object-cover sm:h-64"
               />
 
               <div className="p-7 sm:p-9">
