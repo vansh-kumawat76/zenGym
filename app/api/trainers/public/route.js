@@ -11,7 +11,7 @@ export async function GET() {
     const trainers = await Trainer.find({
       status: "Active",
     })
-      .select("name specialization experience availability status")
+      .select("name specialization image experience availability status")
       .sort({ createdAt: -1 });
 
     return NextResponse.json({
@@ -20,6 +20,8 @@ export async function GET() {
       data: trainers,
     });
   } catch (error) {
+    console.error("Public trainers fetch error:", error);
+
     return NextResponse.json(
       {
         success: false,

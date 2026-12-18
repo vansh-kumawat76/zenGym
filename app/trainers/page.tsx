@@ -26,17 +26,11 @@ type Trainer = {
   _id: string;
   name: string;
   specialization: string;
+  image?: string;
   experience: number;
   availability: "Available" | "Unavailable";
   status: "Active" | "Inactive";
 };
-
-const trainerImages = [
-  cloudinaryImages.trainers.trainer1,
-  cloudinaryImages.trainers.trainer2,
-  cloudinaryImages.trainers.trainer3,
-  cloudinaryImages.trainers.trainer4,
-];
 
 export default function TrainersPage() {
   const [trainers, setTrainers] = useState<Trainer[]>([]);
@@ -48,7 +42,11 @@ export default function TrainersPage() {
       setLoading(true);
       setError(false);
 
-      const response = await api.get("/api/trainers/public");
+      const response = await api.get("/api/trainers/public", {
+        headers: {
+          "Cache-Control": "no-cache",
+        },
+      });
 
       if (response.data.success) {
         setTrainers(response.data.data || []);
@@ -259,8 +257,11 @@ export default function TrainersPage() {
                 >
                   <div className="relative h-[330px] overflow-hidden bg-[#191919]">
                     <Image
-                      src={trainerImages[index % trainerImages.length]}
-                     alt={`${trainer.name} - ${trainer.specialization} fitness trainer at ZenGym`}
+                      src={
+                        trainer.image ||
+                        cloudinaryImages.trainers.trainer1
+                      }
+                      alt={`${trainer.name} - ${trainer.specialization} fitness trainer at ZenGym`}
                       fill
                       unoptimized
                       className="object-cover object-top transition duration-700 group-hover:scale-110"
@@ -325,7 +326,7 @@ export default function TrainersPage() {
         <div className="absolute inset-0">
           <Image
             src={cloudinaryImages.home.image}
-           alt="Gym workout environment and fitness training equipment at ZenGym"
+            alt="Gym workout environment and fitness training equipment at ZenGym"
             fill
             unoptimized
             className="object-cover opacity-25"
