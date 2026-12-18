@@ -2,10 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import { X, Pencil } from "lucide-react";
+import { X, Pencil, Check } from "lucide-react";
 import { isAxiosError } from "axios";
 import { toast } from "react-toastify";
 import api from "@/lib/axios";
+import Image from "next/image";
+import cloudinaryImages from "@/lib/cloudinary-images";
 
 interface Trainer {
   _id: string;
@@ -15,6 +17,7 @@ interface Trainer {
   specialization: string;
   experience: number;
   salary: number;
+  image: string;
   availability: "Available" | "Unavailable";
   status: "Active" | "Inactive";
 }
@@ -32,11 +35,20 @@ type FormData = {
   specialization: string;
   experience: string;
   salary: string;
+  image: string;
   availability: "Available" | "Unavailable";
   status: "Active" | "Inactive";
 };
 
 type FormErrors = Partial<Record<keyof FormData, string>>;
+
+const trainerImageOptions = Object.entries(
+  cloudinaryImages.trainers
+).map(([key, url], index) => ({
+  key,
+  url,
+  label: `Trainer Image ${index + 1}`,
+}));
 
 export default function EditTrainerModal({
   trainer,
@@ -54,6 +66,7 @@ export default function EditTrainerModal({
     specialization: trainer.specialization,
     experience: String(trainer.experience),
     salary: String(trainer.salary),
+    image: trainer.image || "",
     availability: trainer.availability,
     status: trainer.status,
   });
@@ -103,6 +116,10 @@ export default function EditTrainerModal({
           return "Salary must be a non-negative number.";
         }
         break;
+
+      case "image":
+        if (!trimmed) return "Please select a trainer image.";
+        break;
     }
 
     return "";
@@ -139,6 +156,15 @@ export default function EditTrainerModal({
       ...prev,
       [field]: validateField(field, formData[field]),
     }));
+  };
+
+  const handleImageSelect = (url: string) => {
+    setFormData((prev) => ({ ...prev, image: url }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      image: "",
+    }));
+    setError("");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -181,31 +207,31 @@ export default function EditTrainerModal({
       } else {
         setError(response.data.message || "Unable to update trainer.");
       }
-   } catch (error) {
-  if (isAxiosError(error)) {
-    const responseData = error.response?.data;
+    } catch (error) {
+      if (isAxiosError(error)) {
+        const responseData = error.response?.data;
 
-    if (responseData?.errors?.email?.length) {
-      setFieldErrors((prev) => ({
-        ...prev,
-        email: responseData.errors.email[0],
-      }));
-      setError("");
-    } else {
-      setError(
-        responseData?.message ||
-          "Unable to update trainer. Please try again."
-      );
-    }
+        if (responseData?.errors?.email?.length) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: responseData.errors.email[0],
+          }));
+          setError("");
+        } else {
+          setError(
+            responseData?.message ||
+              "Unable to update trainer. Please try again."
+          );
+        }
 
-    toast.error(
-      responseData?.message || "Unable to update trainer."
-    );
-  } else {
-    setError("Something went wrong. Please try again.");
-    toast.error("Something went wrong. Please try again.");
-  }
-} finally {
+        toast.error(
+          responseData?.message || "Unable to update trainer."
+        );
+      } else {
+        setError("Something went wrong. Please try again.");
+        toast.error("Something went wrong. Please try again.");
+      }
+    } finally {
       setSubmitting(false);
     }
   };
@@ -221,7 +247,9 @@ export default function EditTrainerModal({
 
   const renderFieldError = (field: keyof FormData) =>
     fieldErrors[field] ? (
-      <p className="mt-1.5 text-xs text-red-400">{fieldErrors[field]}</p>
+      <p className="mt-1.5 text-xs text-red-400">
+        {fieldErrors[field]}
+      </p>
     ) : null;
 
   return (
@@ -233,60 +261,119 @@ export default function EditTrainerModal({
               <Pencil className="text-blue-400" size={24} />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-white">Edit Trainer</h2>
-              <p className="text-sm text-slate-400">Update trainer information.</p>
+              <h2 className="text-xl font-semibold text-white">
+                Edit Trainer
+              </h2>
+              <p className="text-sm text-slate-400">
+                Update trainer information.
+              </p>
             </div>
           </div>
 
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+          >
             <X size={20} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <div>
-            <h3 className="mb-4 text-lg font-semibold text-white">Trainer Details</h3>
+            <h3 className="mb-4 text-lg font-semibold text-white">
+              Trainer Details
+            </h3>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div>
                 <label className={labelClass}>Full Name *</label>
-                <input name="name" value={formData.name} onChange={handleChange} onBlur={handleBlur} className={inputClass("name")} />
+                <input
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={inputClass("name")}
+                />
                 {renderFieldError("name")}
               </div>
 
               <div>
                 <label className={labelClass}>Email *</label>
-                <input type="text" name="email" value={formData.email} onChange={handleChange} onBlur={handleBlur} className={inputClass("email")} />
+                <input
+                  type="text"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={inputClass("email")}
+                />
                 {renderFieldError("email")}
               </div>
 
               <div>
                 <label className={labelClass}>Phone *</label>
-                <input type="tel" name="phone" value={formData.phone} onChange={handleChange} onBlur={handleBlur} className={inputClass("phone")} maxLength={10} inputMode="numeric" />
+                <input
+                  type="tel"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={inputClass("phone")}
+                  maxLength={10}
+                  inputMode="numeric"
+                />
                 {renderFieldError("phone")}
               </div>
 
               <div>
                 <label className={labelClass}>Specialization *</label>
-                <input name="specialization" value={formData.specialization} onChange={handleChange} onBlur={handleBlur} className={inputClass("specialization")} />
+                <input
+                  name="specialization"
+                  value={formData.specialization}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={inputClass("specialization")}
+                />
                 {renderFieldError("specialization")}
               </div>
 
               <div>
                 <label className={labelClass}>Experience (Years) *</label>
-                <input type="number" name="experience" value={formData.experience} onChange={handleChange} onBlur={handleBlur} className={inputClass("experience")} min="0" />
+                <input
+                  type="number"
+                  name="experience"
+                  value={formData.experience}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={inputClass("experience")}
+                  min="0"
+                />
                 {renderFieldError("experience")}
               </div>
 
               <div>
                 <label className={labelClass}>Monthly Salary (₹)</label>
-                <input type="number" name="salary" value={formData.salary} onChange={handleChange} onBlur={handleBlur} className={inputClass("salary")} min="0" />
+                <input
+                  type="number"
+                  name="salary"
+                  value={formData.salary}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  className={inputClass("salary")}
+                  min="0"
+                />
                 {renderFieldError("salary")}
               </div>
 
               <div>
                 <label className={labelClass}>Availability</label>
-                <select name="availability" value={formData.availability} onChange={handleChange} className={inputClass("availability")}>
+                <select
+                  name="availability"
+                  value={formData.availability}
+                  onChange={handleChange}
+                  className={inputClass("availability")}
+                >
                   <option value="Available">Available</option>
                   <option value="Unavailable">Unavailable</option>
                 </select>
@@ -294,12 +381,69 @@ export default function EditTrainerModal({
 
               <div>
                 <label className={labelClass}>Status</label>
-                <select name="status" value={formData.status} onChange={handleChange} className={inputClass("status")}>
+                <select
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
+                  className={inputClass("status")}
+                >
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                 </select>
               </div>
             </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-lg font-semibold text-white">
+              Trainer Profile Image *
+            </h3>
+            <p className="mb-4 text-sm text-slate-400">
+              Select an image for this trainer. The current image is
+              selected automatically.
+            </p>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              {trainerImageOptions.map((option) => {
+                const isSelected = formData.image === option.url;
+
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => handleImageSelect(option.url)}
+                    className={`relative overflow-hidden rounded-xl border-2 transition ${
+                      isSelected
+                        ? "border-emerald-500 ring-2 ring-emerald-500/30"
+                        : "border-slate-700 hover:border-slate-500"
+                    }`}
+                  >
+                    <Image
+                      src={option.url}
+                      alt={option.label}
+                      width={300}
+                      height={360}
+                      unoptimized
+                      className="h-36 w-full object-cover"
+                    />
+
+                    <div className="flex items-center justify-between bg-slate-800 px-2 py-2">
+                      <span className="text-xs text-slate-300">
+                        {option.label}
+                      </span>
+
+                      {isSelected && (
+                        <span className="rounded-full bg-emerald-500 p-1">
+                          <Check size={13} className="text-white" />
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {renderFieldError("image")}
           </div>
 
           {error && (
@@ -309,11 +453,19 @@ export default function EditTrainerModal({
           )}
 
           <div className="flex justify-end gap-3 border-t border-slate-800 pt-5">
-            <button type="button" onClick={onClose} className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-700">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-700"
+            >
               Cancel
             </button>
 
-            <button type="submit" disabled={submitting} className="flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-3 text-sm font-medium text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
+            >
               <Pencil size={18} />
               {submitting ? "Updating..." : "Update Trainer"}
             </button>
