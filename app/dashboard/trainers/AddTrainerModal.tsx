@@ -2,10 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import { X, UserPlus } from "lucide-react";
+import Image from "next/image";
+import { X, UserPlus, Check } from "lucide-react";
 import { isAxiosError } from "axios";
 import { toast } from "react-toastify";
 import api from "@/lib/axios";
+import cloudinaryImages from "@/lib/cloudinary-images";
 
 type AddTrainerModalProps = {
   onClose: () => void;
@@ -21,9 +23,18 @@ type FormData = {
   salary: string;
   availability: "Available" | "Unavailable";
   status: "Active" | "Inactive";
+  image: string;
 };
 
 type FormErrors = Partial<Record<keyof FormData, string>>;
+
+const trainerImageOptions = Object.entries(cloudinaryImages.trainers).map(
+  ([key, url], index) => ({
+    key,
+    url,
+    label: `Trainer Image ${index + 1}`,
+  })
+);
 
 export default function AddTrainerModal({
   onClose,
@@ -42,6 +53,7 @@ export default function AddTrainerModal({
     salary: "",
     availability: "Available",
     status: "Active",
+    image: "",
   });
 
   const validateField = (name: keyof FormData, value: string) => {
@@ -88,6 +100,10 @@ export default function AddTrainerModal({
         ) {
           return "Salary must be a non-negative number.";
         }
+        break;
+
+      case "image":
+        if (!trimmed) return "Please select a trainer image.";
         break;
     }
 
@@ -153,6 +169,7 @@ export default function AddTrainerModal({
         specialization: formData.specialization.trim(),
         experience: Number(formData.experience),
         salary: formData.salary.trim() ? Number(formData.salary) : 0,
+        image: formData.image,
       };
 
       const response = await api.post("/api/trainers", payload);
@@ -165,30 +182,30 @@ export default function AddTrainerModal({
         setError(response.data.message || "Unable to create trainer.");
       }
     } catch (error) {
-  if (isAxiosError(error)) {
-    const responseData = error.response?.data;
+      if (isAxiosError(error)) {
+        const responseData = error.response?.data;
 
-    if (responseData?.errors?.email?.length) {
-      setFieldErrors((prev) => ({
-        ...prev,
-        email: responseData.errors.email[0],
-      }));
-      setError("");
-    } else {
-      setError(
-        responseData?.message ||
-          "Unable to create trainer. Please try again."
-      );
-    }
+        if (responseData?.errors?.email?.length) {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: responseData.errors.email[0],
+          }));
+          setError("");
+        } else {
+          setError(
+            responseData?.message ||
+              "Unable to create trainer. Please try again."
+          );
+        }
 
-    toast.error(
-      responseData?.message || "Unable to create trainer."
-    );
-  } else {
-    setError("Something went wrong. Please try again.");
-    toast.error("Something went wrong. Please try again.");
-  }
-} finally {
+        toast.error(
+          responseData?.message || "Unable to create trainer."
+        );
+      } else {
+        setError("Something went wrong. Please try again.");
+        toast.error("Something went wrong. Please try again.");
+      }
+    } finally {
       setSubmitting(false);
     }
   };
@@ -204,7 +221,9 @@ export default function AddTrainerModal({
 
   const renderFieldError = (field: keyof FormData) =>
     fieldErrors[field] ? (
-      <p className="mt-1.5 text-xs text-red-400">{fieldErrors[field]}</p>
+      <p className="mt-1.5 text-xs text-red-400">
+        {fieldErrors[field]}
+      </p>
     ) : null;
 
   return (
@@ -352,6 +371,86 @@ export default function AddTrainerModal({
                 </select>
               </div>
             </div>
+          </div>
+
+          {/* Trainer Image Selection */}
+          <div>
+            <label className={labelClass}>Select Trainer Image *</label>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
+              {trainerImageOptions.map((option) => {
+                const selected = formData.image === option.url;
+
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => {
+                      setFormData((prev) => ({
+                        ...prev,
+                        image: option.url,
+                      }));
+
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        image: "",
+                      }));
+
+                      setError("");
+                    }}
+                    className={`group relative overflow-hidden rounded-xl border-2 transition ${
+                      selected
+                        ? "border-emerald-500 ring-2 ring-emerald-500/30"
+                        : "border-slate-700 hover:border-slate-500"
+                    }`}
+                  >
+                    <div className="relative aspect-[3/4] w-full">
+                      <Image
+                        src={option.url}
+                        alt={option.label}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 640px) 50vw, 20vw"
+                        className="object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between bg-slate-800 px-2 py-2">
+                      <span className="text-xs text-slate-300">
+                        {option.label}
+                      </span>
+
+                      {selected && (
+                        <Check
+                          size={16}
+                          className="text-emerald-400"
+                        />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {renderFieldError("image")}
+
+            {formData.image && (
+              <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+                <p className="mb-2 text-sm font-medium text-emerald-400">
+                  Selected Trainer Image
+                </p>
+
+                <div className="relative h-36 w-28 overflow-hidden rounded-lg">
+                  <Image
+                    src={formData.image}
+                    alt="Selected trainer"
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {error && (

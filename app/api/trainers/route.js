@@ -92,19 +92,25 @@ export async function POST(request) {
       specialization,
       experience,
       salary,
+      image,
+      availability,
+      status,
     } = body;
 
+    // Required field validation
     if (
-      !name ||
-      !email ||
-      !phone ||
-      !specialization ||
-      experience === undefined
+      !name?.trim() ||
+      !email?.trim() ||
+      !phone?.trim() ||
+      !specialization?.trim() ||
+      experience === undefined ||
+      experience === "" ||
+      !image?.trim()
     ) {
       return NextResponse.json(
         {
           success: false,
-          message: "Please provide all required trainer details",
+          message: "Please provide all required trainer details, including image.",
         },
         { status: 400 }
       );
@@ -112,7 +118,7 @@ export async function POST(request) {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // BLOCK DISPOSABLE EMAILS
+    // Block disposable emails
     if (isDisposable(normalizedEmail)) {
       return NextResponse.json(
         {
@@ -127,6 +133,7 @@ export async function POST(request) {
       );
     }
 
+    // Check duplicate email
     const existingTrainer = await Trainer.findOne({
       email: normalizedEmail,
     });
@@ -141,13 +148,19 @@ export async function POST(request) {
       );
     }
 
+    // Create trainer
     const trainer = await Trainer.create({
-      name,
+      name: name.trim(),
       email: normalizedEmail,
-      phone,
-      specialization,
-      experience,
-      salary,
+      phone: phone.trim(),
+      specialization: specialization.trim(),
+      experience: Number(experience),
+      salary: salary !== undefined && salary !== ""
+        ? Number(salary)
+        : 0,
+      image: image.trim(),
+      availability: availability || "Available",
+      status: status || "Active",
     });
 
     return NextResponse.json(
