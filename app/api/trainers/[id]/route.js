@@ -85,6 +85,7 @@ export async function PUT(request, { params }) {
       "email",
       "phone",
       "specialization",
+      "image",
       "experience",
       "salary",
       "availability",
