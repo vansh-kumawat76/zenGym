@@ -30,6 +30,13 @@ type MembershipPlan = {
 
 type StatusFilter = "all" | "active" | "inactive";
 
+type Pagination = {
+  currentPage: number;
+  totalPages: number;
+  totalRecords: number;
+  limit: number;
+};
+
 export default function MembershipsPage() {
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +45,14 @@ export default function MembershipsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>("all");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination>({
+    currentPage: 1,
+    totalPages: 0,
+    totalRecords: 0,
+    limit: 10,
+  });
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedPlan, setSelectedPlan] =
@@ -54,9 +69,24 @@ export default function MembershipsPage() {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/api/memberships");
+      const response = await api.get("/api/memberships", {
+        params: {
+          page: currentPage,
+          limit: 10,
+          search: search.trim(),
+        },
+      });
 
       setPlans(response.data.data || []);
+
+      setPagination(
+        response.data.pagination || {
+          currentPage: 1,
+          totalPages: 0,
+          totalRecords: 0,
+          limit: 10,
+        }
+      );
     } catch (error) {
       if (isAxiosError(error)) {
         setError(
@@ -69,11 +99,25 @@ export default function MembershipsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentPage, search]);
 
   useEffect(() => {
-    fetchPlans();
+    const timer = setTimeout(() => {
+      fetchPlans();
+    }, 400);
+
+    return () => clearTimeout(timer);
   }, [fetchPlans]);
+
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  const handleStatusFilter = (value: StatusFilter) => {
+    setStatusFilter(value);
+    setCurrentPage(1);
+  };
 
   const handleDeletePlan = async () => {
     if (!planToDelete) return;
@@ -86,7 +130,11 @@ export default function MembershipsPage() {
       toast.success("Membership plan deleted successfully.");
       setPlanToDelete(null);
 
-      await fetchPlans();
+      if (plans.length === 1 && currentPage > 1) {
+        setCurrentPage((prev) => prev - 1);
+      } else {
+        await fetchPlans();
+      }
     } catch (error) {
       if (isAxiosError(error)) {
         toast.error(
@@ -101,20 +149,12 @@ export default function MembershipsPage() {
     }
   };
 
-  // Search and status filtering
   const filteredPlans = plans.filter((plan) => {
-    const searchText = search.trim().toLowerCase();
-
-    const matchesSearch =
-      plan.name.toLowerCase().includes(searchText) ||
-      plan.description?.toLowerCase().includes(searchText);
-
-    const matchesStatus =
+    return (
       statusFilter === "all" ||
       (statusFilter === "active" && plan.isActive) ||
-      (statusFilter === "inactive" && !plan.isActive);
-
-    return matchesSearch && matchesStatus;
+      (statusFilter === "inactive" && !plan.isActive)
+    );
   });
 
   const formatDate = (date?: string) => {
@@ -157,7 +197,7 @@ export default function MembershipsPage() {
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
           <p className="text-sm text-slate-400">Total Plans</p>
           <h2 className="mt-2 text-2xl font-bold">
-            {plans.length}
+            {pagination.totalRecords}
           </h2>
         </div>
 
@@ -182,7 +222,7 @@ export default function MembershipsPage() {
           <div>
             <h2 className="text-xl font-semibold">All Plans</h2>
             <p className="mt-1 text-sm text-slate-400">
-              Showing {filteredPlans.length} of {plans.length} plans
+              Showing {filteredPlans.length} of {pagination.totalRecords} plans
             </p>
           </div>
 
@@ -194,7 +234,7 @@ export default function MembershipsPage() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleSearch(e.target.value)}
                 placeholder="Search plans..."
                 className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500 sm:w-44"
               />
@@ -204,7 +244,7 @@ export default function MembershipsPage() {
             <select
               value={statusFilter}
               onChange={(e) =>
-                setStatusFilter(e.target.value as StatusFilter)
+                handleStatusFilter(e.target.value as StatusFilter)
               }
               className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-white outline-none focus:border-emerald-500"
             >
@@ -343,6 +383,47 @@ export default function MembershipsPage() {
             </table>
           </div>
         )}
+
+        {/* Pagination */}
+        {!loading && pagination.totalPages > 1 && (
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-800 px-5 py-4 sm:flex-row">
+            <p className="text-sm text-slate-400">
+              Page {pagination.currentPage} of {pagination.totalPages}
+              {" · "}
+              {pagination.totalRecords} total plans
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentPage((prev) => Math.max(1, prev - 1))
+                }
+                disabled={currentPage === 1}
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              <span className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950">
+                {currentPage}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentPage((prev) =>
+                    Math.min(pagination.totalPages, prev + 1)
+                  )
+                }
+                disabled={currentPage >= pagination.totalPages}
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add / Edit Modal */}
@@ -353,7 +434,12 @@ export default function MembershipsPage() {
             setShowAddModal(false);
             setSelectedPlan(null);
           }}
-          onSuccess={fetchPlans}
+          onSuccess={() => {
+            setShowAddModal(false);
+            setSelectedPlan(null);
+            setCurrentPage(1);
+            fetchPlans();
+          }}
         />
       )}
 

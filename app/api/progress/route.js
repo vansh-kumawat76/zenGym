@@ -5,9 +5,14 @@ import connectDB from "@/lib/db";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import Progress from "@/models/Progress";
 import Member from "@/models/Member";
+import User from "@/models/User";
+import {
+  getPaginationParams,
+  getPaginationMeta,
+} from "@/lib/pagination";
 
 
-export async function GET() {
+export async function GET(request) {
   try {
     await connectDB();
 
@@ -19,6 +24,10 @@ export async function GET() {
         { status: 401 }
       );
     }
+
+    const searchParams = request.nextUrl.searchParams;
+    const { page, limit, skip } = getPaginationParams(searchParams);
+    const search = searchParams.get("search")?.trim() || "";
 
     let filter = {};
 
@@ -47,6 +56,24 @@ export async function GET() {
           { status: permission.status }
         );
       }
+
+      if (search) {
+        const matchingUsers = await User.find({
+          $or: [
+            { name: { $regex: search, $options: "i" } },
+            { email: { $regex: search, $options: "i" } },
+            { phone: { $regex: search, $options: "i" } },
+          ],
+        }).select("_id");
+
+        const matchingMembers = await Member.find({
+          userId: { $in: matchingUsers.map((user) => user._id) },
+        }).select("_id");
+
+        filter.memberId = {
+          $in: matchingMembers.map((member) => member._id),
+        };
+      }
     } else {
       return NextResponse.json(
         { success: false, message: "Access denied." },
@@ -54,22 +81,29 @@ export async function GET() {
       );
     }
 
-    const progressRecords = await Progress.find(filter)
-      .populate({
-        path: "memberId",
-        populate: {
-          path: "userId",
-          select: "name email phone",
-        },
-      })
-      .populate("recordedBy", "name email")
-      .sort({ recordedAt: -1 });
+    const [progressRecords, totalRecords] = await Promise.all([
+      Progress.find(filter)
+        .populate({
+          path: "memberId",
+          populate: {
+            path: "userId",
+            select: "name email phone",
+          },
+        })
+        .populate("recordedBy", "name email")
+        .sort({ recordedAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Progress.countDocuments(filter),
+    ]);
 
     return NextResponse.json(
       {
         success: true,
         message: "Progress records fetched successfully.",
         data: progressRecords,
+        pagination: getPaginationMeta(page, limit, totalRecords),
       },
       { status: 200 }
     );

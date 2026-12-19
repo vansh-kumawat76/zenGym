@@ -6,7 +6,12 @@ import connectDB from "@/lib/db";
 import WorkoutPlan from "@/models/WorkoutPlan";
 import Member from "@/models/Member";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
-export async function GET() {
+import {
+  getPaginationParams,
+  getPaginationMeta,
+} from "@/lib/pagination";
+
+export async function GET(request) {
   try {
     await connectDB();
 
@@ -21,6 +26,13 @@ export async function GET() {
         { status: 401 }
       );
     }
+
+    const searchParams = request.nextUrl.searchParams;
+
+    const { page, limit, skip } =
+      getPaginationParams(searchParams);
+
+    const search = searchParams.get("search")?.trim() || "";
 
     let filter = {};
 
@@ -69,15 +81,43 @@ export async function GET() {
       }
     }
 
-    const workoutPlans = await WorkoutPlan.find(filter)
-      .populate("createdBy", "name email")
-      .sort({ createdAt: -1 });
+    // Server-side search
+    const queryFilter = search
+      ? {
+          $and: [
+            filter,
+            {
+              $or: [
+                { name: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } },
+                { goal: { $regex: search, $options: "i" } },
+                { difficulty: { $regex: search, $options: "i" } },
+              ],
+            },
+          ],
+        }
+      : filter;
+
+    const [workoutPlans, totalRecords] = await Promise.all([
+      WorkoutPlan.find(queryFilter)
+        .populate("createdBy", "name email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      WorkoutPlan.countDocuments(queryFilter),
+    ]);
 
     return NextResponse.json(
       {
         success: true,
         message: "Workout plans retrieved successfully.",
         data: workoutPlans,
+        pagination: getPaginationMeta(
+          page,
+          limit,
+          totalRecords
+        ),
       },
       { status: 200 }
     );

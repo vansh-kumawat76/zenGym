@@ -14,6 +14,8 @@ import {
   Plus,
   ScanLine,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
@@ -48,13 +50,29 @@ type EditFormErrors = {
   status?: string;
 };
 
+type Pagination = {
+  currentPage: number;
+  totalPages: number;
+  totalRecords: number;
+  limit: number;
+};
+
 export default function AttendancePage() {
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [search, setSearch] = useState("");
   const [filterDate, setFilterDate] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination>({
+    currentPage: 1,
+    totalPages: 1,
+    totalRecords: 0,
+    limit: 10,
+  });
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedAttendance, setSelectedAttendance] =
@@ -80,13 +98,45 @@ export default function AttendancePage() {
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchAttendance = async () => {
+  // Fetch Attendance with Pagination and Filters
+  const fetchAttendance = async (page = currentPage) => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/api/attendance");
-      setAttendance(response.data.data || []);
+      const response = await api.get("/api/attendance", {
+        params: {
+          page,
+          limit: 10,
+          search: search.trim(),
+          date: filterDate,
+          status: filterStatus,
+        },
+      });
+
+      const records = response.data.data || [];
+      const pageInfo = response.data.pagination;
+
+      setAttendance(records);
+
+      setPagination(
+        pageInfo || {
+          currentPage: page,
+          totalPages: 1,
+          totalRecords: records.length,
+          limit: 10,
+        }
+      );
+
+      // If the last record on a page was deleted,
+      // automatically go to the previous page.
+      if (
+        records.length === 0 &&
+        page > 1 &&
+        pageInfo?.totalRecords > 0
+      ) {
+        setCurrentPage(page - 1);
+      }
     } catch (error) {
       setError("Unable to fetch attendance records.");
 
@@ -102,6 +152,15 @@ export default function AttendancePage() {
       setLoading(false);
     }
   };
+
+  // Fetch whenever page or filters change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchAttendance(currentPage);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [currentPage, search, filterDate, filterStatus]);
 
   // Handle QR Scan
   const handleQrScan = async (qrCodeId: string) => {
@@ -119,7 +178,7 @@ export default function AttendancePage() {
       );
 
       setScannerOpen(false);
-      await fetchAttendance();
+      await fetchAttendance(currentPage);
     } catch (error) {
       if (isAxiosError(error)) {
         toast.error(
@@ -204,28 +263,7 @@ export default function AttendancePage() {
     };
   }, [scannerOpen]);
 
-  useEffect(() => {
-    fetchAttendance();
-  }, []);
-
-  const filteredAttendance = attendance.filter((item) => {
-    const name = item.memberId?.userId?.name || "";
-    const email = item.memberId?.userId?.email || "";
-
-    const matchesSearch =
-      name.toLowerCase().includes(search.toLowerCase()) ||
-      email.toLowerCase().includes(search.toLowerCase());
-
-    const matchesDate = filterDate
-      ? new Date(item.date).toLocaleDateString("en-CA") === filterDate
-      : true;
-
-    const matchesStatus =
-      filterStatus === "all" || item.status === filterStatus;
-
-    return matchesSearch && matchesDate && matchesStatus;
-  });
-
+  // Statistics for currently loaded page
   const presentCount = attendance.filter(
     (item) => item.status === "present"
   ).length;
@@ -419,7 +457,7 @@ export default function AttendancePage() {
         setSelectedAttendance(null);
         setEditErrors({});
 
-        await fetchAttendance();
+        await fetchAttendance(currentPage);
       } else {
         toast.error(
           response.data.message || "Unable to update attendance."
@@ -462,7 +500,7 @@ export default function AttendancePage() {
         setShowDeleteModal(false);
         setSelectedAttendance(null);
 
-        await fetchAttendance();
+        await fetchAttendance(currentPage);
       } else {
         toast.error(
           response.data.message || "Unable to delete attendance."
@@ -528,7 +566,7 @@ export default function AttendancePage() {
           </button>
 
           <button
-            onClick={fetchAttendance}
+            onClick={() => fetchAttendance(currentPage)}
             className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#151f30] px-4 py-3 text-sm font-medium transition hover:bg-[#1d2a3e]"
           >
             <RefreshCw size={16} />
@@ -592,13 +630,13 @@ export default function AttendancePage() {
             <Users className="text-blue-400" size={22} />
           </div>
           <h2 className="mt-4 text-3xl font-bold">
-            {attendance.length}
+            {pagination.totalRecords}
           </h2>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">Present</p>
+            <p className="text-sm text-gray-400">Present (This Page)</p>
             <CheckCircle className="text-emerald-400" size={22} />
           </div>
           <h2 className="mt-4 text-3xl font-bold text-emerald-400">
@@ -608,7 +646,7 @@ export default function AttendancePage() {
 
         <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">Absent</p>
+            <p className="text-sm text-gray-400">Absent (This Page)</p>
             <XCircle className="text-red-400" size={22} />
           </div>
           <h2 className="mt-4 text-3xl font-bold text-red-400">
@@ -618,7 +656,7 @@ export default function AttendancePage() {
 
         <div className="rounded-2xl border border-white/10 bg-[#111b2b] p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">Late</p>
+            <p className="text-sm text-gray-400">Late (This Page)</p>
             <AlertCircle className="text-amber-400" size={22} />
           </div>
           <h2 className="mt-4 text-3xl font-bold text-amber-400">
@@ -639,7 +677,10 @@ export default function AttendancePage() {
               type="text"
               placeholder="Search member name or email..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full rounded-xl border border-white/10 bg-[#0b1422] py-3 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500"
             />
           </div>
@@ -647,13 +688,19 @@ export default function AttendancePage() {
           <input
             type="date"
             value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
+            onChange={(e) => {
+              setFilterDate(e.target.value);
+              setCurrentPage(1);
+            }}
             className="rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-gray-300 outline-none focus:border-emerald-500"
           />
 
           <select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={(e) => {
+              setFilterStatus(e.target.value);
+              setCurrentPage(1);
+            }}
             className="rounded-xl border border-white/10 bg-[#0b1422] px-4 py-3 text-sm text-gray-300 outline-none focus:border-emerald-500"
           >
             <option value="all">All Status</option>
@@ -670,7 +717,7 @@ export default function AttendancePage() {
           <div>
             <h2 className="font-semibold">Attendance Records</h2>
             <p className="mt-1 text-xs text-gray-400">
-              {filteredAttendance.length} records found
+              {pagination.totalRecords} records found
             </p>
           </div>
           <Clock size={20} className="text-emerald-400" />
@@ -690,8 +737,8 @@ export default function AttendancePage() {
             </thead>
 
             <tbody className="divide-y divide-white/5">
-              {filteredAttendance.length > 0 ? (
-                filteredAttendance.map((item) => (
+              {attendance.length > 0 ? (
+                attendance.map((item) => (
                   <tr
                     key={item._id}
                     className="transition hover:bg-white/[0.02]"
@@ -753,6 +800,69 @@ export default function AttendancePage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {pagination.totalPages > 1 && (
+          <div className="flex flex-col gap-4 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-gray-400">
+              Page{" "}
+              <span className="font-semibold text-white">
+                {pagination.currentPage}
+              </span>{" "}
+              of{" "}
+              <span className="font-semibold text-white">
+                {pagination.totalPages}
+              </span>
+              {" "}· {pagination.totalRecords} records
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() =>
+                  setCurrentPage((prev) => Math.max(1, prev - 1))
+                }
+                disabled={currentPage === 1 || loading}
+                className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0b1422] px-3 py-2 text-sm text-gray-300 transition hover:bg-[#1d2a3e] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              {Array.from(
+                { length: pagination.totalPages },
+                (_, index) => index + 1
+              ).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  disabled={loading}
+                  className={`h-9 min-w-9 rounded-lg px-3 text-sm font-medium transition ${
+                    currentPage === page
+                      ? "bg-emerald-500 text-white"
+                      : "border border-white/10 bg-[#0b1422] text-gray-300 hover:bg-[#1d2a3e]"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+
+              <button
+                onClick={() =>
+                  setCurrentPage((prev) =>
+                    Math.min(pagination.totalPages, prev + 1)
+                  )
+                }
+                disabled={
+                  currentPage >= pagination.totalPages || loading
+                }
+                className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0b1422] px-3 py-2 text-sm text-gray-300 transition hover:bg-[#1d2a3e] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Attendance */}
@@ -761,7 +871,8 @@ export default function AttendancePage() {
           onClose={() => setShowAddModal(false)}
           onSuccess={() => {
             setShowAddModal(false);
-            fetchAttendance();
+            setCurrentPage(1);
+            fetchAttendance(1);
           }}
         />
       )}

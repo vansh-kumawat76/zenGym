@@ -5,7 +5,10 @@ import Attendance from "@/models/Attendance";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import Member from "@/models/Member";
 
-
+import {
+  getPaginationParams,
+  getPaginationMeta,
+} from "@/lib/pagination";
 
 export async function GET(request) {
   try {
@@ -51,21 +54,39 @@ export async function GET(request) {
       );
     }
 
-    const attendance = await Attendance.find(filter)
-      .populate({
-        path: "memberId",
-        populate: {
-          path: "userId",
-          select: "name email phone",
-        },
-      })
-      .sort({ date: -1 });
+    const { searchParams } = new URL(request.url);
+
+    const { page, limit, skip } =
+      getPaginationParams(searchParams);
+
+    const [attendance, totalRecords] = await Promise.all([
+      Attendance.find(filter)
+        .populate({
+          path: "memberId",
+          populate: {
+            path: "userId",
+            select: "name email phone",
+          },
+        })
+        .sort({ date: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Attendance.countDocuments(filter),
+    ]);
+
+    const pagination = getPaginationMeta(
+      page,
+      limit,
+      totalRecords
+    );
 
     return NextResponse.json(
       {
         success: true,
         message: "Attendance records fetched successfully.",
         data: attendance,
+        pagination,
       },
       { status: 200 }
     );

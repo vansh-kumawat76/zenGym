@@ -4,9 +4,12 @@ import connectDB from "@/lib/db";
 import { requirePermission, getCurrentUser } from "@/lib/auth";
 import DietPlan from "@/models/DietPlan";
 import Member from "@/models/Member";
+import {
+  getPaginationParams,
+  getPaginationMeta,
+} from "@/lib/pagination";
 
-
-export async function GET() {
+export async function GET(request) {
   try {
     await connectDB();
 
@@ -18,6 +21,13 @@ export async function GET() {
         { status: 401 }
       );
     }
+
+    const searchParams = request.nextUrl.searchParams;
+
+    const { page, limit, skip } =
+      getPaginationParams(searchParams);
+
+    const search = searchParams.get("search")?.trim() || "";
 
     let filter = {};
 
@@ -55,15 +65,41 @@ export async function GET() {
       }
     }
 
-    const dietPlans = await DietPlan.find(filter)
-      .populate("createdBy", "name email")
-      .sort({ createdAt: -1 });
+    // Server-side search
+    const queryFilter = search
+      ? {
+          $and: [
+            filter,
+            {
+              $or: [
+                { name: { $regex: search, $options: "i" } },
+                { description: { $regex: search, $options: "i" } },
+              ],
+            },
+          ],
+        }
+      : filter;
+
+    const [dietPlans, totalRecords] = await Promise.all([
+      DietPlan.find(queryFilter)
+        .populate("createdBy", "name email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      DietPlan.countDocuments(queryFilter),
+    ]);
 
     return NextResponse.json(
       {
         success: true,
         message: "Diet plans fetched successfully.",
         data: dietPlans,
+        pagination: getPaginationMeta(
+          page,
+          limit,
+          totalRecords
+        ),
       },
       { status: 200 }
     );

@@ -3,7 +3,10 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import MembershipPlan from "@/models/MembershipPlan";
 import { requirePermission } from "@/lib/auth";
-
+import {
+  getPaginationParams,
+  getPaginationMeta,
+} from "@/lib/pagination";
 export async function POST(request) {
   try {
     await connectDB();
@@ -172,7 +175,7 @@ export async function POST(request) {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
     await connectDB();
 
@@ -188,15 +191,49 @@ export async function GET() {
       );
     }
 
-    const membershipPlans = await MembershipPlan.find().sort({
-      createdAt: -1,
-    });
+    const { searchParams } = new URL(request.url);
+
+    const { page, limit, skip } =
+      getPaginationParams(searchParams);
+
+    const search = searchParams.get("search")?.trim() || "";
+
+    const filter = {};
+
+    if (search) {
+      const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      filter.$or = [
+        { name: { $regex: escapedSearch, $options: "i" } },
+        { description: { $regex: escapedSearch, $options: "i" } },
+        { features: { $regex: escapedSearch, $options: "i" } },
+      ];
+    }
+
+    const [membershipPlans, totalRecords] = await Promise.all([
+      MembershipPlan.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      MembershipPlan.countDocuments(filter),
+    ]);
+
+    const pagination = getPaginationMeta(
+      page,
+      limit,
+      totalRecords
+    );
 
     return NextResponse.json(
       {
         success: true,
         message: "Membership plans retrieved successfully.",
         data: membershipPlans,
+        pagination,
       },
       { status: 200 }
     );

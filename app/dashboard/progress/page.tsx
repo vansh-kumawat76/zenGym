@@ -7,6 +7,8 @@ import {
   TrendingUp,
   Weight,
   Activity,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
@@ -39,10 +41,25 @@ interface ProgressRecord {
   recordedAt: string;
 }
 
+interface Pagination {
+  currentPage: number;
+  totalPages: number;
+  totalRecords: number;
+  limit: number;
+}
+
 export default function ProgressPage() {
   const [records, setRecords] = useState<ProgressRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination>({
+    currentPage: 1,
+    totalPages: 1,
+    totalRecords: 0,
+    limit: 10,
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] =
@@ -56,15 +73,24 @@ export default function ProgressPage() {
 
   const [deleting, setDeleting] = useState(false);
 
-  const fetchProgress = useCallback(async () => {
+  const fetchProgress = useCallback(async (page = currentPage) => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/api/progress");
+      const response = await api.get("/api/progress", {
+        params: {
+          page,
+          limit: 10,
+        },
+      });
 
       if (response.data.success) {
         setRecords(response.data.data || []);
+
+        if (response.data.pagination) {
+          setPagination(response.data.pagination);
+        }
       } else {
         setError(
           response.data.message || "Unable to load progress records."
@@ -82,11 +108,11 @@ export default function ProgressPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentPage]);
 
   useEffect(() => {
-    fetchProgress();
-  }, [fetchProgress]);
+    fetchProgress(currentPage);
+  }, [fetchProgress, currentPage]);
 
   const averageWeight =
     records.length > 0
@@ -125,6 +151,11 @@ export default function ProgressPage() {
     setEditingRecord(null);
   };
 
+  const handleSuccess = async () => {
+    handleCloseModal();
+    await fetchProgress(currentPage);
+  };
+
   const handleDelete = async () => {
     if (!recordToDelete) return;
 
@@ -141,7 +172,12 @@ export default function ProgressPage() {
         );
 
         setRecordToDelete(null);
-        await fetchProgress();
+
+        if (records.length === 1 && currentPage > 1) {
+          setCurrentPage((prev) => prev - 1);
+        } else {
+          await fetchProgress(currentPage);
+        }
       } else {
         toast.error(
           response.data.message || "Unable to delete progress record."
@@ -176,7 +212,7 @@ export default function ProgressPage() {
     return (
       <ErrorMessage
         message={error}
-        onRetry={fetchProgress}
+        onRetry={() => fetchProgress(currentPage)}
       />
     );
   }
@@ -210,7 +246,7 @@ export default function ProgressPage() {
             <Activity className="text-emerald-400" />
           </div>
           <p className="mt-3 text-3xl font-bold">
-            {records.length}
+            {pagination.totalRecords}
           </p>
         </div>
 
@@ -222,6 +258,7 @@ export default function ProgressPage() {
           <p className="mt-3 text-3xl font-bold">
             {averageWeight} kg
           </p>
+          <p className="mt-1 text-xs text-gray-500">Current page average</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-[#111827] p-5">
@@ -232,6 +269,7 @@ export default function ProgressPage() {
           <p className="mt-3 text-3xl font-bold">
             {averageBodyFat}%
           </p>
+          <p className="mt-1 text-xs text-gray-500">Current page average</p>
         </div>
       </div>
 
@@ -274,8 +312,7 @@ export default function ProgressPage() {
                     className="transition hover:bg-white/5"
                   >
                     <td className="px-5 py-4 font-medium">
-                      {record.memberId?.userId?.name ||
-                        "Unknown Member"}
+                      {record.memberId?.userId?.name || "Unknown Member"}
                     </td>
 
                     <td className="px-5 py-4">
@@ -291,9 +328,7 @@ export default function ProgressPage() {
                     </td>
 
                     <td className="px-5 py-4 text-gray-400">
-                      {new Date(
-                        record.recordedAt
-                      ).toLocaleDateString("en-IN")}
+                      {new Date(record.recordedAt).toLocaleDateString("en-IN")}
                     </td>
 
                     <td className="px-5 py-4">
@@ -309,13 +344,54 @@ export default function ProgressPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {pagination.totalRecords > 0 && (
+          <div className="flex flex-col justify-between gap-4 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center">
+            <p className="text-sm text-gray-400">
+              Showing{" "}
+              {(currentPage - 1) * pagination.limit + 1} to{" "}
+              {Math.min(
+                currentPage * pagination.limit,
+                pagination.totalRecords
+              )}{" "}
+              of {pagination.totalRecords} records
+            </p>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((prev) => prev - 1)}
+                className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+
+              <span className="text-sm text-gray-300">
+                Page {pagination.currentPage} of {pagination.totalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={currentPage >= pagination.totalPages}
+                onClick={() => setCurrentPage((prev) => prev + 1)}
+                className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2 text-sm transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add / Edit Progress Modal */}
       <ProgressModal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
-        onSuccess={fetchProgress}
+        onSuccess={handleSuccess}
         editData={editingRecord}
       />
 
@@ -335,8 +411,7 @@ export default function ProgressPage() {
                 },
                 {
                   label: "Email",
-                  value:
-                    viewingRecord.memberId?.userId?.email || "—",
+                  value: viewingRecord.memberId?.userId?.email || "—",
                 },
                 {
                   label: "Weight",
@@ -373,9 +448,7 @@ export default function ProgressPage() {
                 {
                   label: "Recorded Date",
                   value: viewingRecord.recordedAt
-                    ? new Date(
-                        viewingRecord.recordedAt
-                      ).toLocaleDateString("en-IN")
+                    ? new Date(viewingRecord.recordedAt).toLocaleDateString("en-IN")
                     : "—",
                 },
                 {
