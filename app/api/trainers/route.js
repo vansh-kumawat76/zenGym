@@ -9,7 +9,8 @@ import {
   getPaginationMeta,
 } from "@/lib/pagination";
 
-// GET: All Trainers with Pagination
+
+
 export async function GET(request) {
   try {
     await connectDB();
@@ -27,17 +28,27 @@ export async function GET(request) {
     }
 
     const searchParams = new URL(request.url).searchParams;
+    const { page, limit, skip } = getPaginationParams(searchParams);
 
-    const { page, limit, skip } =
-      getPaginationParams(searchParams);
+    const search = searchParams.get("search")?.trim() || "";
+
+    const filter = search
+      ? {
+          $or: [
+            { name: { $regex: search, $options: "i" } },
+            { email: { $regex: search, $options: "i" } },
+            { specialization: { $regex: search, $options: "i" } },
+          ],
+        }
+      : {};
 
     const [trainers, totalRecords] = await Promise.all([
-      Trainer.find()
+      Trainer.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
 
-      Trainer.countDocuments(),
+      Trainer.countDocuments(filter),
     ]);
 
     return NextResponse.json(
@@ -45,11 +56,7 @@ export async function GET(request) {
         success: true,
         message: "Trainers fetched successfully",
         data: trainers,
-        pagination: getPaginationMeta(
-          page,
-          limit,
-          totalRecords
-        ),
+        pagination: getPaginationMeta(page, limit, totalRecords),
       },
       { status: 200 }
     );
