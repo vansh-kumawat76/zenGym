@@ -174,13 +174,13 @@ export default function Navbar() {
                     </Link>
                   ) : (
                     <>
-                      <Link
+                      {/* <Link
                         href="/login"
                         onClick={closeMenu}
                         className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-semibold transition hover:border-emerald-400 hover:text-emerald-400"
                       >
                         Login
-                      </Link>
+                      </Link> */}
 
                       <Link
                         href="/signup"
