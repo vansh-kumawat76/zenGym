@@ -149,7 +149,8 @@ export async function POST(request) {
   }
 }
 
-// GET USERS WITH PAGINATION
+
+
 export async function GET(request) {
   try {
     await connectDB();
@@ -171,14 +172,26 @@ export async function GET(request) {
     const { page, limit, skip } =
       getPaginationParams(searchParams);
 
+    const search = searchParams.get("search")?.trim() || "";
+
+    const filter = search
+      ? {
+          $or: [
+            { name: { $regex: search, $options: "i" } },
+            { email: { $regex: search, $options: "i" } },
+            { phone: { $regex: search, $options: "i" } },
+          ],
+        }
+      : {};
+
     const [users, totalRecords] = await Promise.all([
-      User.find()
+      User.find(filter)
         .select("-passwordHash")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
 
-      User.countDocuments(),
+      User.countDocuments(filter),
     ]);
 
     return NextResponse.json(
@@ -206,3 +219,4 @@ export async function GET(request) {
     );
   }
 }
+
