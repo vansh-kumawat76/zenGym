@@ -8,6 +8,8 @@ import User from "@/models/User";
 import MembershipPlan from "@/models/MembershipPlan";
 import { requirePermission } from "@/lib/auth";
 import { randomUUID } from "crypto";
+import {getPaginationParams,getPaginationMeta} from "@/lib/pagination";
+
 // POST: Create a new member
 export async function POST(request) {
   try {
@@ -201,8 +203,8 @@ export async function POST(request) {
   }
 }
 
-// GET: Retrieve all members
-export async function GET() {
+
+export async function GET(request) {
   try {
     await connectDB();
 
@@ -218,24 +220,79 @@ export async function GET() {
       );
     }
 
-   const members = await Member.find()
-  .populate("userId", "name email phone")
-  .populate("membershipPlanId", "name durationInDays price")
-  .sort({ createdAt: -1 });
+    const searchParams = new URL(request.url).searchParams;
 
-// Generate QR IDs for existing members
-for (const member of members) {
-  if (!member.qrCodeId) {
-    member.qrCodeId = `ZEN-${randomUUID()}`;
-    await member.save();
-  }
-}
+    const { page, limit, skip } =
+      getPaginationParams(searchParams);
+
+    const search = searchParams.get("search")?.trim() || "";
+
+    let filter = {};
+
+    if (search) {
+      const regex = new RegExp(
+        search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+
+      const [users, plans] = await Promise.all([
+        User.find({
+          $or: [
+            { name: regex },
+            { email: regex },
+            { phone: regex },
+          ],
+        }).select("_id"),
+
+        MembershipPlan.find({
+          name: regex,
+        }).select("_id"),
+      ]);
+
+      filter = {
+        $or: [
+          { userId: { $in: users.map((user) => user._id) } },
+          {
+            membershipPlanId: {
+              $in: plans.map((plan) => plan._id),
+            },
+          },
+        ],
+      };
+    }
+
+    const [members, totalRecords] = await Promise.all([
+      Member.find(filter)
+        .populate("userId", "name email phone")
+        .populate(
+          "membershipPlanId",
+          "name durationInDays price"
+        )
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Member.countDocuments(filter),
+    ]);
+
+    // Generate QR IDs for existing members
+    for (const member of members) {
+      if (!member.qrCodeId) {
+        member.qrCodeId = `ZEN-${randomUUID()}`;
+        await member.save();
+      }
+    }
 
     return NextResponse.json(
       {
         success: true,
         message: "Members retrieved successfully.",
         data: members,
+        pagination: getPaginationMeta(
+          page,
+          limit,
+          totalRecords
+        ),
       },
       { status: 200 }
     );
@@ -251,3 +308,5 @@ for (const member of members) {
     );
   }
 }
+
+
