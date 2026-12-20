@@ -427,7 +427,7 @@ export default function FranchiseLocationsPage() {
       </section>
 
        {/* ================= INDIA FRANCHISE MAP ================= */}
-{!loading && !error && locations.length > 0 && (
+{!loading && !error && (
   <section className="mx-auto max-w-7xl px-5 pt-20 md:px-10">
     <motion.div
       initial={{ opacity: 0, y: 25 }}
@@ -523,7 +523,7 @@ export default function FranchiseLocationsPage() {
           </div>
         </motion.div>
 
-        {!loading && !error  && (
+        {!loading && !error && locations.length > 0 && (
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-slate-400">
               Showing{" "}
