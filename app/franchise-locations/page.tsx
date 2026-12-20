@@ -291,7 +291,7 @@ export default function FranchiseLocationsPage() {
               ZenGym Nationwide Network
             </div>
 
-            <h1 className="text-5xl font-black leading-[1.02] tracking-tight sm:text-7xl md:text-8xl lg:text-9xl">
+            <h1 className="text-3xl font-black leading-[1.02] tracking-tight sm:text-7xl md:text-8xl lg:text-9xl">
               STRONGER
               <br />
               <span className="bg-gradient-to-r from-orange-400 via-orange-500 to-amber-400 bg-clip-text text-transparent">
@@ -335,7 +335,7 @@ export default function FranchiseLocationsPage() {
             transition={{ duration: 1.6, repeat: Infinity }}
             className="h-10 w-6 rounded-full border border-white/30 p-1"
           >
-            <span className="block h-2 w-full rounded-full bg-orange-500" />
+            {/* <span className="block h-2 w-full rounded-full bg-orange-500" /> */}
           </motion.span>
         </div>
 
@@ -350,7 +350,7 @@ export default function FranchiseLocationsPage() {
       </section>
 
       {/* ================= CITY MARQUEE ================= */}
-      <section className="relative z-10 overflow-hidden border-y border-white/10 bg-orange-500 py-4">
+      <section className="relative z-10 overflow-hidden border-y border-white/10 bg-gray-900 py-4">
         <motion.div
           animate={{ x: ["0%", "-50%"] }}
           transition={{ duration: 30, ease: "linear", repeat: Infinity }}
@@ -364,7 +364,7 @@ export default function FranchiseLocationsPage() {
           ].map((city, i) => (
             <span
               key={`${city}-${i}`}
-              className="flex items-center gap-10 text-lg font-black uppercase tracking-widest text-black"
+              className="flex items-center gap-10 text-lg font-black uppercase tracking-widest text-white"
             >
               {city}
               <Dumbbell size={20} />
