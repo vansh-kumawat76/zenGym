@@ -711,7 +711,7 @@ export default function FranchiseLocationsPage() {
               Be Part of the Movement
             </p>
 
-            <h2 className="mx-auto mt-5 max-w-3xl text-3xl font-black leading-tight md:text-6xl">
+            <h2 className="mx-auto mt-5 max-w-3xl text-2xl font-black leading-tight md:text-3xl">
               YOUR CITY. YOUR FITNESS. YOUR ZENGYM.
             </h2>
 
