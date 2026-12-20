@@ -701,7 +701,7 @@ export default function FranchiseLocationsPage() {
           initial={{ opacity: 0, scale: 0.97 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
-          className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-gray-500 to-gray-900 px-7 py-16 text-center text-black md:px-16 md:py-20"
+          className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-gray-500 to-gray-900 px-7 py-10 text-center text-black md:px-16 md:py-20"
         >
           <div className="absolute -right-20 -top-28 h-72 w-72 rounded-full border-[40px] border-black/5" />
           <div className="absolute -bottom-36 -left-20 h-72 w-72 rounded-full border-[40px] border-black/5" />
@@ -711,7 +711,7 @@ export default function FranchiseLocationsPage() {
               Be Part of the Movement
             </p>
 
-            <h2 className="mx-auto mt-5 max-w-3xl text-4xl font-black leading-tight md:text-6xl">
+            <h2 className="mx-auto mt-5 max-w-3xl text-3xl font-black leading-tight md:text-6xl">
               YOUR CITY. YOUR FITNESS. YOUR ZENGYM.
             </h2>
 
@@ -728,14 +728,6 @@ export default function FranchiseLocationsPage() {
                 Become a Member
                 <ArrowUpRight size={18} />
               </Link>
-
-              <button
-                onClick={handleBack}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-black/30 px-8 py-4 text-sm font-bold transition-all hover:border-black hover:bg-black/10"
-              >
-                <ArrowLeft size={18} />
-                Go Back
-              </button>
             </div>
           </div>
         </motion.div>
