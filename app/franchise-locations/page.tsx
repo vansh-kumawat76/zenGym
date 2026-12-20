@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -77,11 +78,13 @@ function AnimatedNumber({ value }: { value: number }) {
 
   useEffect(() => {
     if (!inView) return;
+
     const controls = animate(0, value, {
       duration: 1.6,
       ease: "easeOut",
       onUpdate: (latest) => setDisplay(Math.round(latest)),
     });
+
     return () => controls.stop();
   }, [inView, value]);
 
@@ -114,11 +117,20 @@ export default function FranchiseLocationsPage() {
   const [showTop, setShowTop] = useState(false);
   const [navSolid, setNavSolid] = useState(false);
 
+  // FIX: Current year is calculated after the component mounts.
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
+
   const heroRef = useRef<HTMLElement>(null);
+
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
   });
+
   const heroBgY = useTransform(scrollYProgress, [0, 1], ["0%", "25%"]);
   const heroTextY = useTransform(scrollYProgress, [0, 1], ["0%", "40%"]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
@@ -152,8 +164,11 @@ export default function FranchiseLocationsPage() {
       setNavSolid(window.scrollY > 40);
       setShowTop(window.scrollY > 700);
     };
+
     onScroll();
+
     window.addEventListener("scroll", onScroll, { passive: true });
+
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
@@ -184,8 +199,10 @@ export default function FranchiseLocationsPage() {
 
   const topCityId = useMemo(() => {
     if (locations.length === 0) return null;
-    return [...locations].sort((a, b) => b.franchiseCount - a.franchiseCount)[0]
-      ._id;
+
+    return [...locations].sort(
+      (a, b) => b.franchiseCount - a.franchiseCount
+    )[0]._id;
   }, [locations]);
 
   const marqueeCities =
@@ -195,7 +212,7 @@ export default function FranchiseLocationsPage() {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#080808] text-white selection:bg-orange-500 selection:text-black">
-      {/* ================= TOP NAVBAR (BACK OPTION) ================= */}
+      {/* ================= TOP NAVBAR ================= */}
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           navSolid
@@ -260,7 +277,6 @@ export default function FranchiseLocationsPage() {
         <div className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-black/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-black/50" />
 
-        {/* glow orbs */}
         <div className="pointer-events-none absolute -left-32 top-1/3 h-96 w-96 rounded-full bg-orange-600/25 blur-[120px]" />
         <div className="pointer-events-none absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-orange-500/20 blur-[120px]" />
 
@@ -313,11 +329,11 @@ export default function FranchiseLocationsPage() {
           </motion.div>
         </motion.div>
 
-        {/* scroll indicator */}
         <div className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex">
           <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-white/50">
             Scroll
           </span>
+
           <motion.span
             animate={{ y: [0, 10, 0] }}
             transition={{ duration: 1.6, repeat: Infinity }}
@@ -344,17 +360,20 @@ export default function FranchiseLocationsPage() {
           transition={{ duration: 30, ease: "linear", repeat: Infinity }}
           className="flex w-max items-center gap-10 whitespace-nowrap"
         >
-          {[...marqueeCities, ...marqueeCities, ...marqueeCities, ...marqueeCities].map(
-            (city, i) => (
-              <span
-                key={`${city}-${i}`}
-                className="flex items-center gap-10 text-lg font-black uppercase tracking-widest text-black"
-              >
-                {city}
-                <Dumbbell size={20} />
-              </span>
-            )
-          )}
+          {[
+            ...marqueeCities,
+            ...marqueeCities,
+            ...marqueeCities,
+            ...marqueeCities,
+          ].map((city, i) => (
+            <span
+              key={`${city}-${i}`}
+              className="flex items-center gap-10 text-lg font-black uppercase tracking-widest text-black"
+            >
+              {city}
+              <Dumbbell size={20} />
+            </span>
+          ))}
         </motion.div>
       </section>
 
@@ -397,10 +416,12 @@ export default function FranchiseLocationsPage() {
                   ) : (
                     stat.value
                   )}
+
                   {typeof stat.value === "number" && stat.value > 0 && (
                     <span className="text-orange-500">+</span>
                   )}
                 </p>
+
                 <p className="mt-1 text-sm text-slate-400">{stat.label}</p>
               </div>
             </motion.div>
@@ -460,7 +481,6 @@ export default function FranchiseLocationsPage() {
           </div>
         </motion.div>
 
-        {/* sort + count */}
         {!loading && !error && locations.length > 0 && (
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-slate-400">
@@ -501,6 +521,7 @@ export default function FranchiseLocationsPage() {
         ) : error ? (
           <div className="rounded-3xl border border-red-500/20 bg-red-500/5 p-10 text-center">
             <p className="text-red-400">{error}</p>
+
             <button
               onClick={fetchLocations}
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-black transition-all hover:bg-orange-400"
@@ -512,12 +533,15 @@ export default function FranchiseLocationsPage() {
         ) : filteredLocations.length === 0 ? (
           <div className="rounded-3xl border border-white/10 bg-[#141414] py-20 text-center">
             <MapPin size={35} className="mx-auto text-orange-500" />
+
             <h3 className="mt-5 text-xl font-bold">No locations found</h3>
+
             <p className="mt-2 text-sm text-slate-400">
               {search
                 ? "Try searching with another city name."
                 : "Franchise locations will appear here soon."}
             </p>
+
             {search && (
               <button
                 onClick={() => setSearch("")}
@@ -533,10 +557,12 @@ export default function FranchiseLocationsPage() {
               {filteredLocations.map((location, index) => {
                 const isTop =
                   location._id === topCityId && location.franchiseCount > 1;
+
                 const maxCount = Math.max(
                   ...locations.map((l) => l.franchiseCount),
                   1
                 );
+
                 const percent = Math.max(
                   (location.franchiseCount / maxCount) * 100,
                   8
@@ -642,6 +668,7 @@ export default function FranchiseLocationsPage() {
           <p className="mb-4 text-sm font-bold uppercase tracking-[0.25em] text-orange-500">
             Why ZenGym
           </p>
+
           <h2 className="text-4xl font-black tracking-tight md:text-5xl">
             EVERY CITY. <span className="text-orange-500">SAME STANDARD.</span>
           </h2>
@@ -661,7 +688,9 @@ export default function FranchiseLocationsPage() {
               <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-orange-500/10 text-orange-500 ring-1 ring-orange-500/20">
                 <perk.icon size={26} />
               </div>
+
               <h3 className="text-lg font-black">{perk.title}</h3>
+
               <p className="mt-2 text-sm leading-7 text-slate-400">
                 {perk.text}
               </p>
@@ -718,7 +747,7 @@ export default function FranchiseLocationsPage() {
 
       {/* ================= FOOTER ================= */}
       <footer className="border-t border-white/10 px-5 py-8 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} ZenGym. All rights reserved.
+        © {currentYear ?? ""} ZenGym. All rights reserved.
       </footer>
 
       {/* ================= BACK TO TOP ================= */}
