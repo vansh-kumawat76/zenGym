@@ -53,9 +53,14 @@ export async function POST(request) {
       );
     }
 
-    const { city, franchiseCount } = await request.json();
+    const {
+      city,
+      franchiseCount,
+      latitude,
+      longitude,
+    } = await request.json();
 
-    if (!city || !city.trim()) {
+    if (typeof city !== "string" || !city.trim()) {
       return NextResponse.json(
         { success: false, message: "City name is required." },
         { status: 400 }
@@ -63,10 +68,13 @@ export async function POST(request) {
     }
 
     const count = Number(franchiseCount);
+    const lat = Number(latitude);
+    const lng = Number(longitude);
 
     if (
       franchiseCount === undefined ||
       franchiseCount === null ||
+      franchiseCount === "" ||
       !Number.isInteger(count) ||
       count < 0
     ) {
@@ -75,6 +83,34 @@ export async function POST(request) {
           success: false,
           message: "Please enter a valid franchise count.",
         },
+        { status: 400 }
+      );
+    }
+
+    if (
+      latitude === undefined ||
+      latitude === null ||
+      latitude === "" ||
+      !Number.isFinite(lat) ||
+      lat < -90 ||
+      lat > 90
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Please enter a valid latitude." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      longitude === undefined ||
+      longitude === null ||
+      longitude === "" ||
+      !Number.isFinite(lng) ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Please enter a valid longitude." },
         { status: 400 }
       );
     }
@@ -96,6 +132,8 @@ export async function POST(request) {
     const location = await FranchiseLocation.create({
       city: city.trim(),
       franchiseCount: count,
+      latitude: lat,
+      longitude: lng,
     });
 
     return NextResponse.json(

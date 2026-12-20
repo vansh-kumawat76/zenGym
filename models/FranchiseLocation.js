@@ -16,6 +16,18 @@ const FranchiseLocationSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
+    latitude : {
+      type : Number,
+      required : [true, "Latitude is required."],
+      min : -90,
+      max : 90
+    },
+    longitude : {
+      type : Number,
+      required : [true, "Longitude is required."],
+      min : -180,
+      max : 180
+    },
   },
   {
     timestamps: true,

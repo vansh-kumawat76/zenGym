@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -24,6 +23,8 @@ type FranchiseLocation = {
   _id: string;
   city: string;
   franchiseCount: number;
+  latitude: number;
+  longitude: number;
 };
 
 export default function FranchiseLocationsPage() {
@@ -43,7 +44,8 @@ export default function FranchiseLocationsPage() {
   const [locationToDelete, setLocationToDelete] =
     useState<FranchiseLocation | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
   const fetchLocations = useCallback(async () => {
     try {
       setLoading(true);
@@ -56,7 +58,7 @@ export default function FranchiseLocationsPage() {
       if (isAxiosError(error)) {
         setError(
           error.response?.data?.message ||
-            "Unable to load franchise locations."
+            "Unable to load franchise locations.",
         );
       } else {
         setError("Something went wrong. Please try again.");
@@ -74,6 +76,8 @@ export default function FranchiseLocationsPage() {
     setEditingLocation(null);
     setCity("");
     setFranchiseCount("0");
+    setLatitude("");
+    setLongitude("");
     setShowModal(true);
   };
 
@@ -81,24 +85,44 @@ export default function FranchiseLocationsPage() {
     setEditingLocation(location);
     setCity(location.city);
     setFranchiseCount(String(location.franchiseCount));
+    setLatitude(String(location.latitude));
+    setLongitude(String(location.longitude));
     setShowModal(true);
   };
 
   const handleSave = async () => {
     const trimmedCity = city.trim();
     const count = Number(franchiseCount);
+    const lat = Number(latitude);
+    const lng = Number(longitude);
 
     if (!trimmedCity) {
       toast.error("Please enter a city name.");
       return;
     }
 
-    if (
-      franchiseCount.trim() === "" ||
-      !Number.isInteger(count) ||
-      count < 0
-    ) {
+    if (franchiseCount.trim() === "" || !Number.isInteger(count) || count < 0) {
       toast.error("Please enter a valid franchise count.");
+      return;
+    }
+
+    if (
+      latitude.trim() === "" ||
+      !Number.isFinite(lat) ||
+      lat < -90 ||
+      lat > 90
+    ) {
+      toast.error("Please enter a valid latitude (-90 to 90).");
+      return;
+    }
+
+    if (
+      longitude.trim() === "" ||
+      !Number.isFinite(lng) ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      toast.error("Please enter a valid longitude (-180 to 180).");
       return;
     }
 
@@ -108,12 +132,14 @@ export default function FranchiseLocationsPage() {
       const payload = {
         city: trimmedCity,
         franchiseCount: count,
+        latitude: lat,
+        longitude: lng,
       };
 
       const response = editingLocation
         ? await api.put(
             `/api/franchise-locations/${editingLocation._id}`,
-            payload
+            payload,
           )
         : await api.post("/api/franchise-locations", payload);
 
@@ -126,8 +152,7 @@ export default function FranchiseLocationsPage() {
     } catch (error) {
       if (isAxiosError(error)) {
         toast.error(
-          error.response?.data?.message ||
-            "Unable to save franchise location."
+          error.response?.data?.message || "Unable to save franchise location.",
         );
       } else {
         toast.error("Something went wrong. Please try again.");
@@ -144,7 +169,7 @@ export default function FranchiseLocationsPage() {
       setDeleteLoading(true);
 
       const response = await api.delete(
-        `/api/franchise-locations/${locationToDelete._id}`
+        `/api/franchise-locations/${locationToDelete._id}`,
       );
 
       if (response.data.success) {
@@ -156,7 +181,7 @@ export default function FranchiseLocationsPage() {
       if (isAxiosError(error)) {
         toast.error(
           error.response?.data?.message ||
-            "Unable to delete franchise location."
+            "Unable to delete franchise location.",
         );
       } else {
         toast.error("Something went wrong while deleting.");
@@ -167,12 +192,12 @@ export default function FranchiseLocationsPage() {
   };
 
   const filteredLocations = locations.filter((location) =>
-    location.city.toLowerCase().includes(search.toLowerCase().trim())
+    location.city.toLowerCase().includes(search.toLowerCase().trim()),
   );
 
   const totalFranchises = locations.reduce(
     (total, location) => total + location.franchiseCount,
-    0
+    0,
   );
 
   return (
@@ -329,7 +354,9 @@ export default function FranchiseLocationsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
             <h2 className="mb-6 text-xl font-bold">
-              {editingLocation ? "Edit Franchise Location" : "Add Franchise Location"}
+              {editingLocation
+                ? "Edit Franchise Location"
+                : "Add Franchise Location"}
             </h2>
 
             <div className="mb-5">
@@ -358,6 +385,36 @@ export default function FranchiseLocationsPage() {
                 value={franchiseCount}
                 onChange={(e) => setFranchiseCount(e.target.value)}
                 placeholder="Enter franchise count"
+                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-orange-500"
+              />
+            </div>
+
+            <div className="mb-5">
+              <label className="mb-2 block text-sm font-medium text-slate-300">
+                Latitude
+              </label>
+
+              <input
+                type="number"
+                step="any"
+                value={latitude}
+                onChange={(e) => setLatitude(e.target.value)}
+                placeholder="Example: 26.9124"
+                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-orange-500"
+              />
+            </div>
+
+            <div className="mb-6">
+              <label className="mb-2 block text-sm font-medium text-slate-300">
+                Longitude
+              </label>
+
+              <input
+                type="number"
+                step="any"
+                value={longitude}
+                onChange={(e) => setLongitude(e.target.value)}
+                placeholder="Example: 75.7873"
                 className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-orange-500"
               />
             </div>

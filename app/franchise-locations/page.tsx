@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   motion,
@@ -37,9 +38,23 @@ type FranchiseLocation = {
   _id: string;
   city: string;
   franchiseCount: number;
+  latitude : number;
+  longitude : number
 };
 
 type SortMode = "az" | "most";
+
+const FranchiseMap = dynamic(
+  () => import("@/components/FranchiseMap"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[450px] items-center justify-center rounded-2xl border border-white/10 bg-[#141414] text-slate-400">
+        Loading India Map...
+      </div>
+    ),
+  }
+);
 
 const galleryImages = [
   "https://vorzagym.pl/images/about.webp",
@@ -410,6 +425,51 @@ export default function FranchiseLocationsPage() {
           ))}
         </div>
       </section>
+
+       {/* ================= INDIA FRANCHISE MAP ================= */}
+{!loading && !error && locations.length > 0 && (
+  <section className="mx-auto max-w-7xl px-5 pt-20 md:px-10">
+    <motion.div
+      initial={{ opacity: 0, y: 25 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="mb-8"
+    >
+      <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-orange-500">
+        Explore Our Network
+      </p>
+
+      <h2 className="text-3xl font-black md:text-5xl">
+        FIND US ACROSS{" "}
+        <span className="text-orange-500">INDIA.</span>
+      </h2>
+
+      <p className="mt-3 text-slate-400">
+        Explore ZenGym franchise locations across India. Select a pin
+        to view city details.
+      </p>
+    </motion.div>
+
+    <div className="mb-5 flex flex-wrap gap-5">
+      <div className="flex items-center gap-2 text-sm text-slate-300">
+        <span className="h-3 w-3 rounded-full bg-red-500" />
+        Red Pin
+      </div>
+
+      <div className="flex items-center gap-2 text-sm text-slate-300">
+        <span className="h-3 w-3 rounded-full bg-green-500" />
+        Green Pin
+      </div>
+
+      <div className="flex items-center gap-2 text-sm text-slate-300">
+        <span className="h-3 w-3 rounded-full bg-purple-500" />
+        Purple Pin
+      </div>
+    </div>
+
+    <FranchiseMap locations={locations} />
+  </section>
+)}
 
       {/* ================= LOCATIONS ================= */}
       <section

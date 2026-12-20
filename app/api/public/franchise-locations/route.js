@@ -7,7 +7,7 @@ export async function GET() {
     await connectDB();
 
     const locations = await FranchiseLocation.find()
-      .select("city franchiseCount")
+      .select("city franchiseCount latitude longitude")
       .sort({ city: 1 })
       .lean();
 
