@@ -759,7 +759,7 @@ export default function FranchiseLocationsPage() {
             exit={{ opacity: 0, scale: 0.6 }}
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             aria-label="Scroll to top"
-            className="fixed bottom-6 right-6 z-50 grid h-12 w-12 place-items-center rounded-full bg-orange-500 text-black shadow-[0_0_30px_-5px_rgba(249,115,22,0.8)] transition-transform hover:scale-110"
+            className="fixed bottom-6 right-6 z-50 grid h-12 w-12 place-items-center rounded-full bg-gray-900 text-white shadow-[0_0_30px_-5px_rgba(249,115,22,0.8)] transition-transform hover:scale-110"
           >
             <ArrowUp size={20} />
           </motion.button>
