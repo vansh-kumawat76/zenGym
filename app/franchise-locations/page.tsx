@@ -325,16 +325,6 @@ export default function FranchiseLocationsPage() {
           </motion.div>
         </motion.div>
 
-        <div className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex">
-          <motion.span
-            animate={{ y: [0, 10, 0] }}
-            transition={{ duration: 1.6, repeat: Infinity }}
-            className="h-10 w-6 rounded-full border border-white/30 p-1"
-          >
-            {/* <span className="block h-2 w-full rounded-full bg-orange-500" /> */}
-          </motion.span>
-        </div>
-
         <div className="absolute bottom-10 right-10 hidden text-right lg:block">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-400">
             Train · Track · Grow
