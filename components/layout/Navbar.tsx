@@ -19,6 +19,7 @@ const navLinks = [
   { name: "About", href: "/about" },
   { name: "Membership", href: "/membership" },
   { name: "Trainers", href: "/trainers" },
+  {name : "Franchise Locations", href : "/franchise-locations"},
   { name: "Contact", href: "/contact" },
 ];
 
