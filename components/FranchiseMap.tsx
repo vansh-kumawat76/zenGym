@@ -22,8 +22,24 @@ const createPinIcon = (color: string) =>
   L.divIcon({
     className: "franchise-pin-wrapper",
     html: `
-      <div class="franchise-pin" style="--pin-color: ${color}">
-        <span></span>
+      <div style="
+        width: 34px;
+        height: 34px;
+        background: ${color};
+        border: 3px solid white;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        box-shadow: 0 0 15px ${color}99;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      ">
+        <span style="
+          width: 9px;
+          height: 9px;
+          background: white;
+          border-radius: 50%;
+        "></span>
       </div>
     `,
     iconSize: [34, 42],
@@ -50,14 +66,22 @@ export default function FranchiseMap({ locations }: FranchiseMapProps) {
           zoom={4.5}
           minZoom={3}
           maxZoom={12}
-          scrollWheelZoom
+          scrollWheelZoom={true}
           className="h-[450px] w-full"
         >
+          {/* Dark Base Map */}
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution="Tiles &copy; Esri"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
           />
 
+          {/* Map Labels */}
+          <TileLayer
+            attribution="Labels &copy; Esri"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+          />
+
+          {/* Franchise Location Pins */}
           {validLocations.map((location, index) => (
             <Marker
               key={location._id}
@@ -66,9 +90,12 @@ export default function FranchiseMap({ locations }: FranchiseMapProps) {
             >
               <Popup>
                 <div className="min-w-[150px] text-center">
-                  <h3 className="text-base font-bold">{location.city}</h3>
+                  <h3 className="text-base font-bold">
+                    {location.city}
+                  </h3>
                   <p className="mt-1">
-                    Franchises: <strong>{location.franchiseCount}</strong>
+                    Franchises:{" "}
+                    <strong>{location.franchiseCount}</strong>
                   </p>
                 </div>
               </Popup>
@@ -76,22 +103,26 @@ export default function FranchiseMap({ locations }: FranchiseMapProps) {
           ))}
         </MapContainer>
 
-        <div className="pointer-events-none absolute bottom-4 left-4 z-[1000] rounded-xl border border-white/10 bg-black/80 px-4 py-3 backdrop-blur-md">
+        {/* Map Legend */}
+        <div className="pointer-events-none absolute bottom-4 left-4 z-[1000] rounded-xl border border-white/10 bg-black/85 px-4 py-3 shadow-xl backdrop-blur-md">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[2px] text-orange-400">
             Map Legend
           </p>
+
           <div className="flex flex-wrap gap-3 text-xs text-white/80">
             <span className="flex items-center gap-1.5">
               <i className="h-2.5 w-2.5 rounded-full bg-red-500" />
-              Locations
+              Red Pin
             </span>
+
             <span className="flex items-center gap-1.5">
               <i className="h-2.5 w-2.5 rounded-full bg-green-500" />
-              Active
+              Green Pin
             </span>
+
             <span className="flex items-center gap-1.5">
               <i className="h-2.5 w-2.5 rounded-full bg-purple-500" />
-              Upcoming
+              Purple Pin
             </span>
           </div>
         </div>
