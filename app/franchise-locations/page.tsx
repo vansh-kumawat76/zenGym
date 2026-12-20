@@ -523,7 +523,7 @@ export default function FranchiseLocationsPage() {
           </div>
         </motion.div>
 
-        {!loading && !error && locations.length > 0 && (
+        {!loading && !error  && (
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-slate-400">
               Showing{" "}
