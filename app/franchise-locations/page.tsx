@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,23 +37,20 @@ type FranchiseLocation = {
   _id: string;
   city: string;
   franchiseCount: number;
-  latitude : number;
-  longitude : number
+  latitude: number;
+  longitude: number;
 };
 
 type SortMode = "az" | "most";
 
-const FranchiseMap = dynamic(
-  () => import("@/components/FranchiseMap"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[450px] items-center justify-center rounded-2xl border border-white/10 bg-[#141414] text-slate-400">
-        Loading India Map...
-      </div>
-    ),
-  }
-);
+const FranchiseMap = dynamic(() => import("@/components/FranchiseMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[450px] items-center justify-center rounded-2xl border border-white/10 bg-[#141414] text-slate-400">
+      Loading India Map...
+    </div>
+  ),
+});
 
 const galleryImages = [
   "https://vorzagym.pl/images/about.webp",
@@ -197,27 +193,26 @@ export default function FranchiseLocationsPage() {
 
   const filteredLocations = useMemo(() => {
     const list = locations.filter((location) =>
-      location.city.toLowerCase().includes(search.trim().toLowerCase())
+      location.city.toLowerCase().includes(search.trim().toLowerCase()),
     );
 
     return [...list].sort((a, b) =>
       sort === "az"
         ? a.city.localeCompare(b.city)
-        : b.franchiseCount - a.franchiseCount
+        : b.franchiseCount - a.franchiseCount,
     );
   }, [locations, search, sort]);
 
   const totalFranchises = locations.reduce(
     (total, location) => total + location.franchiseCount,
-    0
+    0,
   );
 
   const topCityId = useMemo(() => {
     if (locations.length === 0) return null;
 
-    return [...locations].sort(
-      (a, b) => b.franchiseCount - a.franchiseCount
-    )[0]._id;
+    return [...locations].sort((a, b) => b.franchiseCount - a.franchiseCount)[0]
+      ._id;
   }, [locations]);
 
   const marqueeCities =
@@ -228,49 +223,49 @@ export default function FranchiseLocationsPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#080808] text-white selection:bg-orange-500 selection:text-black">
       {/* ================= TOP NAVBAR ================= */}
-     {/* ================= MINIMAL TOP HEADER ================= */}
-<header
-  className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-    navSolid
-      ? "border-b border-white/10 bg-black/70 backdrop-blur-xl"
-      : "bg-transparent"
-  }`}
->
-  <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
-    {/* Back + Home */}
-    <div className="flex items-center gap-3">
-      <button
-        onClick={handleBack}
-        aria-label="Go back"
-        className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-2.5 text-sm font-semibold backdrop-blur-md transition-all hover:border-orange-500/60 hover:bg-orange-500 hover:text-black"
+      {/* ================= MINIMAL TOP HEADER ================= */}
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+          navSolid
+            ? "border-b border-white/10 bg-black/70 backdrop-blur-xl"
+            : "bg-transparent"
+        }`}
       >
-        <ArrowLeft
-          size={17}
-          className="transition-transform group-hover:-translate-x-1"
-        />
-        <span className="hidden sm:inline">Back</span>
-      </button>
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
+          {/* Back + Home */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleBack}
+              aria-label="Go back"
+              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-2.5 text-sm font-semibold backdrop-blur-md transition-all hover:border-orange-500/60 hover:bg-orange-500 hover:text-black"
+            >
+              <ArrowLeft
+                size={17}
+                className="transition-transform group-hover:-translate-x-1"
+              />
+              <span className="hidden sm:inline">Back</span>
+            </button>
 
-      <Link
-        href="/"
-        aria-label="Home"
-        className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition-all hover:border-orange-500/60 hover:text-orange-400"
-      >
-        <Home size={17} />
-      </Link>
-    </div>
+            <Link
+              href="/"
+              aria-label="Home"
+              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition-all hover:border-orange-500/60 hover:text-orange-400"
+            >
+              <Home size={17} />
+            </Link>
+          </div>
 
-    {/* ZenGym Logo */}
-    <Link href="/" className="flex items-center gap-2">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-black">
-        <Dumbbell size={19} />
-      </span>
-      <span className="text-lg font-black tracking-tight">
-        ZEN<span className="text-orange-500">GYM</span>
-      </span>
-    </Link>
-  </div>
-</header>
+          {/* ZenGym Logo */}
+          <Link href="/" className="flex items-center gap-2">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-black">
+              <Dumbbell size={19} />
+            </span>
+            <span className="text-lg font-black tracking-tight">
+              ZEN<span className="text-orange-500">GYM</span>
+            </span>
+          </Link>
+        </div>
+      </header>
 
       {/* ================= HERO ================= */}
       <section
@@ -306,7 +301,7 @@ export default function FranchiseLocationsPage() {
               ZenGym Nationwide Network
             </div>
 
-            <h1 className="text-3xl font-black leading-[1.02] tracking-tight sm:text-7xl md:text-8xl lg:text-9xl">
+            <h1 className="text-3xl font-black leading-[1.05] tracking-tight sm:text-6xl md:text-7xl lg:text-8xl">
               STRONGER
               <br />
               <span className="bg-gradient-to-r from-orange-400 via-orange-500 to-amber-400 bg-clip-text text-transparent">
@@ -315,11 +310,11 @@ export default function FranchiseLocationsPage() {
             </h1>
 
             <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 md:text-lg">
-              Discover the growing ZenGym network and find fitness
-              opportunities across cities. Your fitness journey starts closer
-              than you think.
+              Explore ZenGym franchise locations across India and discover our
+              growing network of modern gyms, fitness centers and training
+              facilities. Find a ZenGym location near you and start your fitness
+              journey.
             </p>
-
             <div className="mt-10 flex flex-wrap items-center gap-4">
               <a
                 href="#locations"
@@ -426,50 +421,49 @@ export default function FranchiseLocationsPage() {
         </div>
       </section>
 
-       {/* ================= INDIA FRANCHISE MAP ================= */}
-{!loading && !error && (
-  <section className="mx-auto max-w-7xl px-5 pt-20 md:px-10">
-    <motion.div
-      initial={{ opacity: 0, y: 25 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      className="mb-8"
-    >
-      <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-orange-500">
-        Explore Our Network
-      </p>
+      {/* ================= INDIA FRANCHISE MAP ================= */}
+      {!loading && !error && (
+        <section className="mx-auto max-w-7xl px-5 pt-20 md:px-10">
+          <motion.div
+            initial={{ opacity: 0, y: 25 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-8"
+          >
+            <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-orange-500">
+              Explore Our Network
+            </p>
 
-      <h2 className="text-3xl font-black md:text-5xl">
-        FIND US ACROSS{" "}
-        <span className="text-orange-500">INDIA.</span>
-      </h2>
+            <h2 className="text-3xl font-black md:text-5xl">
+              FIND US ACROSS <span className="text-orange-500">INDIA.</span>
+            </h2>
 
-      <p className="mt-3 text-slate-400">
-        Explore ZenGym franchise locations across India. Select a pin
-        to view city details.
-      </p>
-    </motion.div>
+            <p className="mt-3 text-slate-400">
+              Explore ZenGym franchise locations across India. Select a pin to
+              view city details.
+            </p>
+          </motion.div>
 
-    <div className="mb-5 flex flex-wrap gap-5">
-      <div className="flex items-center gap-2 text-sm text-slate-300">
-        <span className="h-3 w-3 rounded-full bg-red-500" />
-        Red Pin
-      </div>
+          <div className="mb-5 flex flex-wrap gap-5">
+            <div className="flex items-center gap-2 text-sm text-slate-300">
+              <span className="h-3 w-3 rounded-full bg-red-500" />
+              Red Pin
+            </div>
 
-      <div className="flex items-center gap-2 text-sm text-slate-300">
-        <span className="h-3 w-3 rounded-full bg-green-500" />
-        Green Pin
-      </div>
+            <div className="flex items-center gap-2 text-sm text-slate-300">
+              <span className="h-3 w-3 rounded-full bg-green-500" />
+              Green Pin
+            </div>
 
-      <div className="flex items-center gap-2 text-sm text-slate-300">
-        <span className="h-3 w-3 rounded-full bg-purple-500" />
-        Purple Pin
-      </div>
-    </div>
+            <div className="flex items-center gap-2 text-sm text-slate-300">
+              <span className="h-3 w-3 rounded-full bg-purple-500" />
+              Purple Pin
+            </div>
+          </div>
 
-    <FranchiseMap locations={locations} />
-  </section>
-)}
+          <FranchiseMap locations={locations} />
+        </section>
+      )}
 
       {/* ================= LOCATIONS ================= */}
       <section
@@ -594,7 +588,10 @@ export default function FranchiseLocationsPage() {
             )}
           </div>
         ) : (
-          <motion.div layout className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          <motion.div
+            layout
+            className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3"
+          >
             <AnimatePresence mode="popLayout">
               {filteredLocations.map((location, index) => {
                 const isTop =
@@ -602,12 +599,12 @@ export default function FranchiseLocationsPage() {
 
                 const maxCount = Math.max(
                   ...locations.map((l) => l.franchiseCount),
-                  1
+                  1,
                 );
 
                 const percent = Math.max(
                   (location.franchiseCount / maxCount) * 100,
-                  8
+                  8,
                 );
 
                 return (
@@ -628,7 +625,7 @@ export default function FranchiseLocationsPage() {
                     <div className="relative h-64 overflow-hidden">
                       <img
                         src={galleryImages[index % galleryImages.length]}
-                        alt={`Modern gym interior in ${location.city}`}
+                        alt={`ZenGym fitness center and modern gym interior in ${location.city}, India`}
                         loading="lazy"
                         onError={(e) => {
                           e.currentTarget.src = galleryImages[0];
@@ -773,6 +770,13 @@ export default function FranchiseLocationsPage() {
               >
                 Become a Member
                 <ArrowUpRight size={18} />
+              </Link>
+              <Link
+                href="/about"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-black/80 underline underline-offset-4 transition-colors hover:text-black"
+              >
+                Learn More About ZenGym
+                <ArrowUpRight size={16} />
               </Link>
             </div>
           </div>
