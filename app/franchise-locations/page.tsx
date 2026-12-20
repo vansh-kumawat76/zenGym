@@ -213,46 +213,49 @@ export default function FranchiseLocationsPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#080808] text-white selection:bg-orange-500 selection:text-black">
       {/* ================= TOP NAVBAR ================= */}
-      <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-          navSolid
-            ? "border-b border-white/10 bg-black/70 backdrop-blur-xl"
-            : "bg-transparent"
-        }`}
+     {/* ================= MINIMAL TOP HEADER ================= */}
+<header
+  className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+    navSolid
+      ? "border-b border-white/10 bg-black/70 backdrop-blur-xl"
+      : "bg-transparent"
+  }`}
+>
+  <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
+    {/* Back + Home */}
+    <div className="flex items-center gap-3">
+      <button
+        onClick={handleBack}
+        aria-label="Go back"
+        className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-2.5 text-sm font-semibold backdrop-blur-md transition-all hover:border-orange-500/60 hover:bg-orange-500 hover:text-black"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleBack}
-              aria-label="Go back"
-              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-2.5 text-sm font-semibold backdrop-blur-md transition-all hover:border-orange-500/60 hover:bg-orange-500 hover:text-black"
-            >
-              <ArrowLeft
-                size={17}
-                className="transition-transform group-hover:-translate-x-1"
-              />
-              <span className="hidden sm:inline">Back</span>
-            </button>
+        <ArrowLeft
+          size={17}
+          className="transition-transform group-hover:-translate-x-1"
+        />
+        <span className="hidden sm:inline">Back</span>
+      </button>
 
-            <Link
-              href="/"
-              aria-label="Home"
-              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition-all hover:border-orange-500/60 hover:text-orange-400"
-            >
-              <Home size={17} />
-            </Link>
-          </div>
+      <Link
+        href="/"
+        aria-label="Home"
+        className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/40 backdrop-blur-md transition-all hover:border-orange-500/60 hover:text-orange-400"
+      >
+        <Home size={17} />
+      </Link>
+    </div>
 
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-black">
-              <Dumbbell size={19} />
-            </span>
-            <span className="text-lg font-black tracking-tight">
-              ZEN<span className="text-orange-500">GYM</span>
-            </span>
-          </Link>
-        </div>
-      </header>
+    {/* ZenGym Logo */}
+    <Link href="/" className="flex items-center gap-2">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-black">
+        <Dumbbell size={19} />
+      </span>
+      <span className="text-lg font-black tracking-tight">
+        ZEN<span className="text-orange-500">GYM</span>
+      </span>
+    </Link>
+  </div>
+</header>
 
       {/* ================= HERO ================= */}
       <section
