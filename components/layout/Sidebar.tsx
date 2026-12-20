@@ -22,7 +22,8 @@ import {
   BarChart3,
   LogOut,
   Loader2,
-  Mail
+  Mail,
+  MapPin
 } from "lucide-react";
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
@@ -53,6 +54,7 @@ const menu = [
       { label: "Progress Tracking", href: "/dashboard/progress", icon: TrendingUp },
       { label: "Reports & Analytics", href: "/dashboard/reports", icon: BarChart3 },
       { label: "Contact Messages", href: "/dashboard/contacts", icon: Mail },
+      {label: "Franchise Locations",href: "/dashboard/franchise-locations",icon: MapPin},
     ],
   },
   {
