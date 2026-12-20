@@ -251,13 +251,6 @@ export default function FranchiseLocationsPage() {
               ZEN<span className="text-orange-500">GYM</span>
             </span>
           </Link>
-
-          <Link
-            href="/signup"
-            className="rounded-full bg-orange-500 px-5 py-2.5 text-sm font-bold text-black transition-all hover:scale-105 hover:bg-orange-400"
-          >
-            Join Now
-          </Link>
         </div>
       </header>
 
