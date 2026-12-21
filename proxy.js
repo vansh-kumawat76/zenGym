@@ -1,13 +1,21 @@
+
 import { NextResponse } from "next/server";
 
 export function proxy(request) {
   const { pathname } = request.nextUrl;
 
-  // CAPTCHA page and verification API should remain accessible
+  // Allow CAPTCHA page and verification API
   if (
     pathname === "/captcha" ||
     pathname.startsWith("/api/captcha/verify")
   ) {
+    return NextResponse.next();
+  }
+
+  // Allow all API routes.
+  // API authentication and RBAC permissions will be
+  // handled inside their respective Route Handlers.
+  if (pathname.startsWith("/api/")) {
     return NextResponse.next();
   }
 
@@ -25,6 +33,7 @@ export function proxy(request) {
   const isVerified =
     request.cookies.get("captcha_verified")?.value === "true";
 
+  // Redirect unverified website visitors to CAPTCHA
   if (!isVerified) {
     return NextResponse.redirect(
       new URL("/captcha", request.url)
@@ -35,7 +44,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };
